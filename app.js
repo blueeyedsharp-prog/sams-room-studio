@@ -1860,6 +1860,8 @@ async function init() {
                     ["", "Auto (by label)"],
                     ["ultrakill", "ULTRAKILL Displate"],
                     ["spiderverse", "Spider-Verse Displate"],
+                    ["cyberpunk", "Night City 2077 Displate"],
+                    ["edgerunner", "Edgerunner Yellow Displate"],
                     ["hk", "Hollow Knight"],
                     ["f1", "F1 Grand Prix Telemetry"],
                     ["reactor", "Nuclear Reactor Core"],

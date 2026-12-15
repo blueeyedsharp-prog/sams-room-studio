@@ -946,6 +946,153 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial, extraProps = null) {
         ctx.fillStyle = "#f7f9ff";
         ctx.fillText("SPIDER-VERSE", 0, 0);
         ctx.restore();
+      } else if (lower.includes("cyberpunk") || lower.includes("nightcity")) {
+        // Night City 2077 Displate: synth horizon, megacorp skyline silhouettes & neon kanji bars
+        const sky = ctx.createLinearGradient(0, 0, 0, 320);
+        sky.addColorStop(0, "#080716");
+        sky.addColorStop(0.52, "#2a0a3d");
+        sky.addColorStop(1, "#14061f");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 256, 320);
+
+        // Glowing crimson-magenta synth sun with scanline slices
+        const sunGrad = ctx.createLinearGradient(0, 56, 0, 184);
+        sunGrad.addColorStop(0, "#ff2a85");
+        sunGrad.addColorStop(0.6, "#ff5c5c");
+        sunGrad.addColorStop(1, "#fcee0a");
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(128, 122, 62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#220833";
+        for (let sy = 128; sy < 186; sy += 9) {
+          ctx.fillRect(62, sy, 132, 3.2);
+        }
+
+        // Megacorp skyline silhouettes with cyan/yellow lit windows
+        const blocks = [
+          [6, 134, 30], [34, 92, 26], [58, 118, 24], [84, 68, 34],
+          [122, 54, 28], [152, 82, 32], [186, 108, 26], [214, 128, 36],
+        ];
+        for (const [bx, by, bw] of blocks) {
+          ctx.fillStyle = "#090a14";
+          ctx.fillRect(bx, by, bw, 254 - by);
+          ctx.strokeStyle = bx < 128 ? "rgba(0, 240, 255, 0.45)" : "rgba(255, 42, 133, 0.45)";
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, 254 - by);
+          for (let wy = by + 10; wy < 242; wy += 11) {
+            for (let wx = bx + 5; wx < bx + bw - 6; wx += 7) {
+              if ((wx * 7 + wy * 13) % 5 === 0) {
+                ctx.fillStyle = (wx + wy) % 2 === 0 ? "#00f0ff" : "#fcee0a";
+                ctx.fillRect(wx, wy, 4, 3);
+              }
+            }
+          }
+        }
+
+        // Vertical glowing street-level neon billboard strips
+        for (const [nx, ny, nh, ncol] of [
+          [22, 146, 56, "#ff2a85"],
+          [76, 112, 72, "#00f0ff"],
+          [144, 96, 68, "#fcee0a"],
+          [202, 136, 58, "#ff2a85"],
+        ]) {
+          ctx.fillStyle = ncol;
+          ctx.fillRect(nx, ny, 6, nh);
+        }
+
+        // Diagonal cyberpunk rain streaks
+        ctx.strokeStyle = "rgba(0, 240, 255, 0.25)";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 16; i++) {
+          const rx = (i * 23) % 256;
+          const ry = (i * 37) % 230;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 14, ry + 32);
+          ctx.stroke();
+        }
+
+        // Crisp dark footer typography
+        ctx.fillStyle = "#070810";
+        ctx.fillRect(0, 246, 256, 74);
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillRect(0, 244, 256, 3);
+        ctx.textAlign = "center";
+        ctx.font = "900 30px Arial, Helvetica, sans-serif";
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillText("NIGHT CITY", 130, 282);
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillText("NIGHT CITY", 126, 280);
+        ctx.fillStyle = "#fcee0a";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("SECTOR 2077 // NETRUNNER", 128, 304);
+      } else if (lower.includes("edgerunner") || lower.includes("netrunner")) {
+        // Edgerunner Yellow Displate: iconic high-voltage yellow field + cyber-visor silhouette
+        ctx.fillStyle = "#fcee0a";
+        ctx.fillRect(0, 0, 256, 320);
+
+        // Angled black tech trim wedges at top/bottom corners
+        ctx.fillStyle = "#0b0c12";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(132, 0);
+        ctx.lineTo(86, 34);
+        ctx.lineTo(0, 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(184, 14, 56, 10);
+
+        // Cyan & magenta chromatic glitch scanlines
+        for (let gy = 48; gy < 252; gy += 16) {
+          ctx.fillStyle = gy % 32 === 0 ? "rgba(0, 240, 255, 0.45)" : "rgba(255, 42, 133, 0.35)";
+          ctx.fillRect(((gy * 17) % 140), gy, 88, 3);
+        }
+
+        // Bold geometric runner head + collared jacket silhouette
+        ctx.fillStyle = "#0b0c12";
+        ctx.beginPath();
+        ctx.moveTo(64, 256);
+        ctx.lineTo(82, 166);
+        ctx.lineTo(108, 152);
+        ctx.lineTo(148, 152);
+        ctx.lineTo(176, 166);
+        ctx.lineTo(192, 256);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(128, 114, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Electric cyan optic visor slash & magenta neural traces
+        ctx.fillStyle = "#00f0ff";
+        ctx.beginPath();
+        ctx.moveTo(96, 106);
+        ctx.lineTo(156, 98);
+        ctx.lineTo(152, 118);
+        ctx.lineTo(98, 122);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#ff2a85";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(116, 164);
+        ctx.lineTo(128, 212);
+        ctx.lineTo(146, 186);
+        ctx.stroke();
+
+        // Bold diagonal black stencil band + typography
+        ctx.fillStyle = "#0b0c12";
+        ctx.fillRect(0, 244, 256, 76);
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(16, 250, 224, 3);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fcee0a";
+        ctx.font = "900 30px Arial, Helvetica, sans-serif";
+        ctx.fillText("NETRUNNER", 128, 282);
+        ctx.fillStyle = "#ff2a85";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("CHROME // OVERDRIVE", 128, 304);
       } else if (lower.includes("hk")) {
         const grad = ctx.createLinearGradient(0, 0, 0, 320);
         grad.addColorStop(0, "#10212b");
