@@ -140,6 +140,55 @@ export const CATALOG = [
     wallMounted: false,
   },
 
+  {
+    type: "turntable_stand",
+    category: "Furniture",
+    label: "Record Player Console",
+    w: 0.72,
+    h: 0.78,
+    d: 0.38,
+    y: 0.0,
+    color: "#785035",
+    accent: "#1e2026",
+    wallMounted: false,
+  },
+  {
+    type: "wall_shelf_unit",
+    category: "Furniture",
+    label: "Ladder Bookshelf",
+    w: 0.6,
+    h: 1.72,
+    d: 0.34,
+    y: 0.0,
+    color: "#7a5236",
+    accent: "#22252c",
+    wallMounted: false,
+  },
+  {
+    type: "accent_chair",
+    category: "Furniture",
+    label: "Lounge Accent Chair",
+    w: 0.68,
+    h: 0.78,
+    d: 0.7,
+    y: 0.0,
+    color: "#c99a64",
+    accent: "#5e7562",
+    wallMounted: false,
+  },
+  {
+    type: "ottoman",
+    category: "Furniture",
+    label: "Storage Ottoman",
+    w: 0.46,
+    h: 0.42,
+    d: 0.46,
+    y: 0.0,
+    color: "#2d323e",
+    accent: "#181a20",
+    wallMounted: false,
+  },
+
   // Wall Decor
   {
     type: "road_sign",
@@ -297,8 +346,118 @@ export const CATALOG = [
     accent: "#d5ab6a",
     wallMounted: true,
   },
+  {
+    type: "soundbar_tv",
+    category: "Wall Decor",
+    label: "Wall-Mounted TV",
+    w: 0.96,
+    h: 0.56,
+    d: 0.045,
+    y: 1.44,
+    color: "#151820",
+    accent: "#2e78b8",
+    wallMounted: true,
+  },
+  {
+    type: "display_case",
+    category: "Wall Decor",
+    label: "F1 & Model Display Case",
+    w: 0.68,
+    h: 0.46,
+    d: 0.14,
+    y: 1.56,
+    color: "#252124",
+    accent: "#e12d2d",
+    wallMounted: true,
+  },
+  {
+    type: "wall_planter",
+    category: "Wall Decor",
+    label: "Hanging Planter Shelf",
+    w: 0.6,
+    h: 0.4,
+    d: 0.15,
+    y: 1.62,
+    color: "#437d4c",
+    accent: "#8c6142",
+    wallMounted: true,
+  },
 
-  // Floor, Appliances & Lighting Accents
+  // Lighting & Tech
+  {
+    type: "floor_lamp",
+    category: "Lighting & Tech",
+    label: "Floor Lamp",
+    w: 0.34,
+    h: 1.65,
+    d: 0.34,
+    y: 0.0,
+    color: "#2a2c34",
+    accent: "#f3e6cf",
+    wallMounted: false,
+  },
+  {
+    type: "desk_lamp",
+    category: "Lighting & Tech",
+    label: "Accent Lamp",
+    w: 0.14,
+    h: 0.3,
+    d: 0.14,
+    y: 0.77,
+    color: "#eae5de",
+    accent: "#ff639b",
+    wallMounted: false,
+  },
+  {
+    type: "speaker_stand",
+    category: "Lighting & Tech",
+    label: "Monitor Speaker",
+    w: 0.3,
+    h: 1.02,
+    d: 0.3,
+    y: 0.0,
+    color: "#25272e",
+    accent: "#c59862",
+    wallMounted: false,
+  },
+  {
+    type: "sunset_lamp",
+    category: "Lighting & Tech",
+    label: "Sunset Projection Lamp",
+    w: 0.16,
+    h: 0.32,
+    d: 0.16,
+    y: 0.68,
+    color: "#23252c",
+    accent: "#ff7e3a",
+    wallMounted: false,
+  },
+  {
+    type: "lava_lamp",
+    category: "Lighting & Tech",
+    label: "Plasma / Lava Lamp",
+    w: 0.14,
+    h: 0.38,
+    d: 0.14,
+    y: 0.82,
+    color: "#252832",
+    accent: "#00d4ff",
+    wallMounted: false,
+  },
+  {
+    type: "desk_led_clock",
+    category: "Lighting & Tech",
+    label: "Digital Matrix Clock",
+    w: 0.24,
+    h: 0.11,
+    d: 0.055,
+    y: 0.68,
+    color: "#1a1c22",
+    accent: "#5ce1ff",
+    wallMounted: false,
+  },
+
+  // Floor & Plants
   {
     type: "rug",
     category: "Floor & Plants",
@@ -336,39 +495,27 @@ export const CATALOG = [
     wallMounted: false,
   },
   {
-    type: "floor_lamp",
+    type: "plant_stand",
     category: "Floor & Plants",
-    label: "Floor Lamp",
-    w: 0.34,
-    h: 1.65,
-    d: 0.34,
+    label: "Tiered Plant Stand",
+    w: 0.48,
+    h: 0.96,
+    d: 0.48,
     y: 0.0,
-    color: "#2a2c34",
-    accent: "#f3e6cf",
+    color: "#3f744a",
+    accent: "#8c6040",
     wallMounted: false,
   },
   {
-    type: "desk_lamp",
+    type: "floor_cushion",
     category: "Floor & Plants",
-    label: "Accent Lamp",
-    w: 0.14,
-    h: 0.3,
-    d: 0.14,
-    y: 0.77,
-    color: "#eae5de",
-    accent: "#ff639b",
-    wallMounted: false,
-  },
-  {
-    type: "speaker_stand",
-    category: "Floor & Plants",
-    label: "Monitor Speaker",
-    w: 0.3,
-    h: 1.02,
-    d: 0.3,
+    label: "Woven Floor Pouf",
+    w: 0.54,
+    h: 0.24,
+    d: 0.54,
     y: 0.0,
-    color: "#25272e",
-    accent: "#c59862",
+    color: "#d7c9b4",
+    accent: "#8c6a50",
     wallMounted: false,
   },
   {
@@ -664,6 +811,107 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial) {
         ctx.font = "bold 18px Arial";
         ctx.textAlign = "center";
         ctx.fillText("MADISON, WI", 128, 298);
+      } else if (lower.includes("botanical") || lower.includes("monstera")) {
+        // Botanical cream linen monstera leaf print
+        ctx.fillStyle = "#f2ebdd";
+        ctx.fillRect(0, 0, 256, 320);
+        ctx.strokeStyle = "#5a8764";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(18, 18, 220, 284);
+        ctx.strokeStyle = "#2f5b3f";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(128, 256);
+        ctx.quadraticCurveTo(124, 170, 132, 74);
+        ctx.stroke();
+        ctx.fillStyle = "#2f5b3f";
+        for (const [ang, lx, ly, rx, ry] of [
+          [-0.45, 92, 118, 44, 16],
+          [0.45, 166, 118, 44, 16],
+          [-0.35, 86, 164, 50, 18],
+          [0.35, 170, 164, 50, 18],
+          [-0.25, 96, 208, 42, 15],
+          [0.25, 162, 208, 42, 15],
+        ]) {
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = "#5a8764";
+        ctx.beginPath();
+        ctx.ellipse(132, 74, 24, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2f5b3f";
+        ctx.font = "bold 14px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText("MONSTERA // BOTANICA", 128, 286);
+      } else if (lower.includes("badger") || lower.includes("uw")) {
+        // UW-Madison Nuclear Engineering vintage pennant / crest print
+        ctx.fillStyle = "#f3ead9";
+        ctx.fillRect(0, 0, 256, 320);
+        ctx.fillStyle = "#9b1c26";
+        ctx.fillRect(16, 16, 224, 288);
+        ctx.fillStyle = "#f3ead9";
+        ctx.fillRect(24, 24, 208, 272);
+        ctx.fillStyle = "#9b1c26";
+        ctx.beginPath();
+        ctx.moveTo(42, 72);
+        ctx.lineTo(214, 128);
+        ctx.lineTo(42, 184);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#f3ead9";
+        ctx.font = "900 32px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("UW", 104, 138);
+        ctx.fillStyle = "#9b1c26";
+        ctx.font = "900 22px Arial, sans-serif";
+        ctx.fillText("WISCONSIN // NEEP", 128, 244);
+        ctx.fillStyle = "#262324";
+        ctx.font = "bold 12px monospace";
+        ctx.fillText("BADGER NUCLEAR ENG.", 128, 270);
+      } else if (lower.includes("cyber") || lower.includes("wled")) {
+        // Dark indigo wireframe grid + neon cyan horizon sun
+        const sky = ctx.createLinearGradient(0, 0, 0, 200);
+        sky.addColorStop(0, "#0b1022");
+        sky.addColorStop(1, "#1e1648");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 256, 320);
+        const sun = ctx.createLinearGradient(0, 56, 0, 178);
+        sun.addColorStop(0, "#00e5ff");
+        sun.addColorStop(1, "#ff4db8");
+        ctx.fillStyle = sun;
+        ctx.beginPath();
+        ctx.arc(128, 126, 62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#120f2b";
+        for (let y = 134; y < 188; y += 12) {
+          ctx.fillRect(62, y, 132, 4);
+        }
+        ctx.fillStyle = "#0b0e1e";
+        ctx.fillRect(0, 186, 256, 134);
+        ctx.strokeStyle = "#00d4ff";
+        ctx.lineWidth = 1.6;
+        for (let x = -120; x <= 376; x += 36) {
+          ctx.beginPath();
+          ctx.moveTo(128, 186);
+          ctx.lineTo(x, 320);
+          ctx.stroke();
+        }
+        for (let y = 198; y < 320; y += 22) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(256, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#9ef2ff";
+        ctx.font = "bold 14px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("WLED // 60 LED/M", 128, 298);
       } else {
         const bg =
           variant % 3 === 0
@@ -879,6 +1127,116 @@ function makePillowPatternMaterial(patchMaterial) {
       }
     },
     { roughness: 0.9 },
+    patchMaterial,
+  );
+}
+
+function makeModernRugMaterial(primaryHex, accentHex, patchMaterial) {
+  return makeCanvasMaterial(
+    `modrug:${primaryHex}:${accentHex}`,
+    512,
+    512,
+    (ctx) => {
+      const bg = primaryHex || "#dfd5c3";
+      const fg = accentHex || "#b65a3a";
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Subtle double border inset
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(22, 22, 468, 468);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(38, 38, 436, 436);
+
+      // Mid-century geometric diamond & chevron lattice
+      ctx.strokeStyle = fg;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 5;
+      const step = 108;
+      for (let y = 96; y <= 416; y += step) {
+        for (let x = 96; x <= 416; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - 42);
+          ctx.lineTo(x + 42, y);
+          ctx.lineTo(x, y + 42);
+          ctx.lineTo(x - 42, y);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = fg;
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Woven tufted textile grain
+      for (let i = 0; i < 4200; i++) {
+        ctx.fillStyle = i % 2 ? "rgba(255,255,255,0.06)" : "rgba(15,15,20,0.06)";
+        ctx.fillRect(random() * 512, random() * 512, 3, 2);
+      }
+    },
+    { roughness: 0.95 },
+    patchMaterial,
+  );
+}
+
+function makeClockFaceMaterial(accentHex, patchMaterial) {
+  return makeCanvasMaterial(
+    `ledclock:${accentHex}`,
+    256,
+    128,
+    (ctx) => {
+      ctx.fillStyle = "#0e1016";
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = "#262b36";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 248, 120);
+      ctx.fillStyle = accentHex || "#5ce1ff";
+      ctx.font = "900 58px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("10:42", 128, 62);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(34 + i * 36, 102, 16, 4);
+      }
+    },
+    {
+      roughness: 0.25,
+      emissive: hexInt(accentHex || "#5ce1ff"),
+      emissiveIntensity: 0.9,
+    },
+    patchMaterial,
+  );
+}
+
+function makeTvScreenMaterial(accentHex, patchMaterial) {
+  return makeCanvasMaterial(
+    `tvscreen:${accentHex}`,
+    512,
+    288,
+    (ctx) => {
+      const grad = ctx.createRadialGradient(256, 130, 18, 256, 144, 260);
+      grad.addColorStop(0, accentHex || "#2e78b8");
+      grad.addColorStop(0.55, "#15233a");
+      grad.addColorStop(1, "#0b0f18");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 288);
+      // Ambient horizon glow + minimalist dock icons
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.fillRect(106, 236, 300, 26);
+      const icons = ["#ff5e5e", "#5ce1ff", "#ffd166", "#6ee787", "#b589ff"];
+      icons.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(136 + i * 52, 242, 22, 14);
+      });
+    },
+    {
+      roughness: 0.14,
+      emissive: hexInt(accentHex || "#2e78b8"),
+      emissiveIntensity: 0.35,
+    },
     patchMaterial,
   );
 }
@@ -1440,10 +1798,22 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     const pillowMat = makePillowPatternMaterial(patchMaterial);
     box(g, 0, matY + matH * 0.62, -d / 2 + 0.24, w * 0.62, 0.12, 0.36, pillowMat, 0.05);
 
-    // Sculpted puffy crimson comforter overhanging exposed +X side and foot (+Z)
-    box(g, 0.03, matY + 0.03, d * 0.12, w + 0.04, matH + 0.035, d * 0.74, duvet, 0.055);
-    box(g, w * 0.48, matY - 0.04, d * 0.14, 0.1, 0.24, d * 0.7, duvet, 0.04);
-    box(g, 0.02, matY - 0.04, d * 0.49, w + 0.02, 0.22, 0.1, duvet, 0.04);
+    // Sculpted puffy duvet overhanging both sides (±X) and foot (+Z) cleanly at any rotation
+    box(g, 0, matY + 0.03, d * 0.12, w + 0.05, matH + 0.035, d * 0.74, duvet, 0.055);
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w * 0.48), matY - 0.04, d * 0.14, 0.07, 0.22, d * 0.7, duvet, 0.035);
+    }
+    box(g, 0, matY - 0.04, d * 0.49, w + 0.04, 0.22, 0.09, duvet, 0.04);
+
+    // Optional folded knit throw blanket across lower third + matching lumbar pillow
+    if (item.throwColor) {
+      const throwMat = m(item.throwColor, "knit");
+      box(g, 0, matY + matH * 0.56 + 0.02, d * 0.28, w + 0.08, 0.055, d * 0.22, throwMat, 0.022);
+      for (const sx of [-1, 1]) {
+        box(g, sx * (w * 0.5), matY - 0.02, d * 0.28, 0.055, 0.22, d * 0.2, throwMat, 0.02);
+      }
+      box(g, 0, matY + matH * 0.68, -d / 2 + 0.42, w * 0.38, 0.16, 0.12, throwMat, 0.04);
+    }
 
     // Umbreon plushie lounging on the bed
     const umbDark = m("#25272e", "knit");
@@ -1759,7 +2129,7 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
       ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.95 }, patchMaterial)
       : primary.toLowerCase() === "#8c2b31"
         ? makePersianRugMaterial("#6a1b20", accent, patchMaterial)
-        : m(primary, "rug");
+        : makeModernRugMaterial(primary, accent, patchMaterial);
     box(g, 0, h / 2, 0, w, h, d, rugMat, 0.004);
   } else if (item.type === "neon_sign") {
     const backMat = patchMaterial(
@@ -1942,6 +2312,213 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     box(guitar, 0, 0.66, 0.01, 0.042, 0.44, 0.022, neckMat);
     box(guitar, 0, 0.91, 0.008, 0.07, 0.11, 0.018, bodyMat, 0.005);
     g.add(guitar);
+  } else if (item.type === "turntable_stand") {
+    const woodMat = m(primary, "wood");
+    const darkMat = m(accent, "metal");
+    const legH = 0.16;
+    const cabH = Math.max(0.28, h - legH - 0.12);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        cyl(g, sx * (w / 2 - 0.05), legH / 2, sz * (d / 2 - 0.05), 0.018, 0.012, legH, darkMat, 12);
+      }
+    }
+    const cabBase = legH;
+    box(g, 0, cabBase + 0.015, 0, w, 0.03, d, woodMat, 0.006);
+    box(g, 0, cabBase + cabH - 0.015, 0, w, 0.03, d, woodMat, 0.006);
+    box(g, -w / 2 + 0.015, cabBase + cabH / 2, 0, 0.03, cabH, d, woodMat, 0.005);
+    box(g, w / 2 - 0.015, cabBase + cabH / 2, 0, 0.03, cabH, d, woodMat, 0.005);
+    box(g, 0, cabBase + cabH / 2, -d / 2 + 0.012, w - 0.04, cabH - 0.02, 0.02, woodMat);
+    box(g, 0, cabBase + cabH / 2, 0, 0.022, cabH - 0.04, d - 0.04, woodMat);
+    const vinylCols = ["#c74a3c", "#35668a", "#d99e44", "#487d62", "#f0e6d2", "#694f82", "#d46f43", "#2b303a"];
+    for (let i = 0; i < 8; i++) {
+      const rx = -w * 0.4 + i * 0.032;
+      box(g, rx, cabBase + cabH * 0.45, 0.02, 0.018, cabH * 0.78, d * 0.78, m(vinylCols[i % vinylCols.length], "fabric"), 0.002);
+    }
+    box(g, w * 0.24, cabBase + cabH * 0.42, 0.01, w * 0.4, 0.024, d * 0.84, woodMat);
+    // Detailed turntable on top
+    const topY = cabBase + cabH;
+    box(g, -0.04, topY + 0.03, 0, w * 0.56, 0.06, d * 0.78, woodMat, 0.008);
+    cyl(g, -0.07, topY + 0.068, 0, d * 0.3, d * 0.3, 0.016, darkMat, 28);
+    cyl(g, -0.07, topY + 0.078, 0, 0.038, 0.038, 0.006, m("#df7340", "wall"), 18);
+    box(g, 0.12, topY + 0.075, -0.02, 0.012, 0.012, d * 0.5, brass);
+    const coverMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: 0xe8eff8, transparent: true, opacity: 0.22, roughness: 0.1 }),
+    );
+    box(g, -0.04, topY + 0.09, 0, w * 0.55, 0.055, d * 0.76, coverMat, 0.004);
+  } else if (item.type === "wall_shelf_unit") {
+    const shelfMat = m(primary, "wood");
+    const frameMat = m(accent, "metal");
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w / 2 - 0.015), h / 2, -d * 0.22, 0.024, h, 0.03, frameMat, 0.004);
+      const frontLeg = box(g, sx * (w / 2 - 0.015), h / 2, d * 0.14, 0.024, h, 0.024, frameMat, 0.004);
+      frontLeg.rotation.x = 0.09;
+    }
+    const bookColors = ["#b55248", "#3d627d", "#c79e54", "#467058", "#d8cfc0"];
+    for (let i = 0; i < 4; i++) {
+      const sy = 0.22 + i * ((h - 0.38) / 3);
+      const sd = d * (0.94 - i * 0.12);
+      const sz = -d * 0.04 + (d - sd) * 0.1;
+      box(g, 0, sy, sz, w - 0.02, 0.028, sd, shelfMat, 0.005);
+      if (i === 1) {
+        for (let b = 0; b < 5; b++) {
+          box(g, -w * 0.28 + b * 0.045, sy + 0.11, sz, 0.032, 0.19, sd * 0.65, m(bookColors[b], "fabric"), 0.004);
+        }
+      } else if (i === 2) {
+        // Miniature F1 car + tiny succulent
+        box(g, -w * 0.18, sy + 0.03, sz, 0.16, 0.028, 0.055, m("#d82828", "metal"), 0.006);
+        cyl(g, w * 0.2, sy + 0.05, sz, 0.04, 0.032, 0.07, m("#d6cfc2", "stone"), 14);
+        addMesh(g, new T.SphereGeometry(0.05, 10, 8), m("#42784d", "fabric"), w * 0.2, sy + 0.11, sz);
+      }
+    }
+  } else if (item.type === "accent_chair") {
+    const woodMat = m(primary, "wood");
+    const clothMat = m(accent, "fabric");
+    const legH = h * 0.34;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        cyl(g, sx * (w * 0.38), legH / 2, sz * (d * 0.36), 0.018, 0.013, legH, woodMat, 12);
+      }
+      box(g, sx * (w * 0.42), legH + 0.18, 0, 0.045, 0.038, d * 0.78, woodMat, 0.01);
+      box(g, sx * (w * 0.42), legH + 0.09, d * 0.3, 0.035, 0.18, 0.035, woodMat);
+      box(g, sx * (w * 0.42), legH + 0.09, -d * 0.3, 0.035, 0.18, 0.035, woodMat);
+    }
+    box(g, 0, legH + 0.05, 0.02, w * 0.76, 0.13, d * 0.76, clothMat, 0.04);
+    const back = box(g, 0, legH + h * 0.34, -d * 0.3, w * 0.74, h * 0.48, 0.12, clothMat, 0.04);
+    back.rotation.x = -0.22;
+    box(g, -w * 0.1, legH + 0.2, -d * 0.14, w * 0.42, 0.22, 0.1, whiteLinen, 0.04).rotation.x = -0.35;
+  } else if (item.type === "ottoman") {
+    const bodyMat = m(primary, "knit");
+    const legMat = m(accent, "metal");
+    const legH = 0.09;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      cyl(g, Math.cos(a) * w * 0.34, legH / 2, Math.sin(a) * d * 0.34, 0.018, 0.013, legH, legMat, 10);
+    }
+    box(g, 0, legH + (h - legH) / 2, 0, w, h - legH, d, bodyMat, 0.06);
+    cyl(g, 0, h + 0.002, 0, 0.025, 0.025, 0.01, m("#d8cfc2", "fabric"), 12);
+  } else if (item.type === "soundbar_tv") {
+    const bezelMat = m(primary, "metal");
+    const screenMat = makeTvScreenMaterial(accent, patchMaterial);
+    box(g, 0, 0, 0, w, h, d * 0.65, bezelMat, 0.008);
+    box(g, 0, 0, d * 0.36, w - 0.03, h - 0.03, 0.008, screenMat);
+    // Soundbar mounted cleanly below TV
+    const barY = -h / 2 - 0.085;
+    box(g, 0, barY, 0.01, w * 0.74, 0.055, d * 1.15, bezelMat, 0.012);
+    const ledMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: hexInt(accent), emissive: hexInt(accent), emissiveIntensity: 1.4 }),
+    );
+    box(g, 0, barY, d * 0.62, 0.04, 0.008, 0.004, ledMat);
+  } else if (item.type === "display_case") {
+    const frameMat = m(primary, "wood");
+    const glassMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: 0xdcebf7, transparent: true, opacity: 0.2, roughness: 0.1 }),
+    );
+    const t = 0.025;
+    box(g, 0, h / 2 - t / 2, 0, w, t, d, frameMat, 0.004);
+    box(g, 0, -h / 2 + t / 2, 0, w, t, d, frameMat, 0.004);
+    box(g, -w / 2 + t / 2, 0, 0, t, h, d, frameMat, 0.004);
+    box(g, w / 2 - t / 2, 0, 0, t, h, d, frameMat, 0.004);
+    box(g, 0, 0, -d / 2 + 0.01, w - t, h - t, 0.015, m("#16181f", "wall"));
+    box(g, 0, 0, d / 2 - 0.005, w - t * 2, h - t * 2, 0.006, glassMat);
+    // Inner shelf + 3 miniature F1 cars + trophy
+    box(g, 0, -0.02, 0, w - t * 2, 0.014, d - 0.025, frameMat);
+    const carCols = ["#1c2d54", accent, "#ea731e"];
+    for (let i = 0; i < 3; i++) {
+      box(g, -w * 0.28 + i * (w * 0.28), 0.012, 0.01, 0.13, 0.028, 0.052, m(carCols[i], "metal"), 0.006);
+    }
+    cyl(g, -w * 0.25, -h * 0.26, 0.01, 0.025, 0.016, 0.09, brass, 14);
+    cyl(g, w * 0.18, -h * 0.28, 0.01, 0.032, 0.032, 0.07, m("#3a6a8c", "metal"), 14);
+    const stripMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: 0xfff0d4, emissive: 0xffd599, emissiveIntensity: 1.4 }),
+    );
+    box(g, 0, h / 2 - t - 0.006, 0.01, w - t * 3, 0.008, 0.012, stripMat);
+    const pt = new T.PointLight(0xffdfb0, 0.45, 2.8, 1.6);
+    pt.userData.lampScale = 0.35;
+    pt.position.set(0, 0, d + 0.05);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "wall_planter") {
+    const boardMat = m(accent, "wood");
+    const leafMat = m(primary, "fabric");
+    const potMat = m("#e6dfd3", "stone");
+    box(g, 0, 0.06, -d * 0.25, w, 0.03, d * 0.72, boardMat, 0.005);
+    for (const sx of [-0.32, 0, 0.32]) {
+      const px = sx * w;
+      cyl(g, px, 0.12, 0.01, 0.048, 0.036, 0.095, potMat, 16);
+      addMesh(g, new T.SphereGeometry(0.052, 12, 10), leafMat, px, 0.19, 0.01);
+      // Trailing vine leaves
+      for (let l = 0; l < 4; l++) {
+        addMesh(g, new T.SphereGeometry(0.024, 8, 6), leafMat, px + (l % 2 ? 0.018 : -0.018), 0.05 - l * 0.055, 0.04).scale.set(0.85, 1.35, 0.45);
+      }
+    }
+  } else if (item.type === "sunset_lamp") {
+    const baseMat = m(primary, "metal");
+    const lensMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: hexInt(accent), emissive: hexInt(accent), emissiveIntensity: 1.85, roughness: 0.2 }),
+    );
+    cyl(g, 0, 0.014, 0, w * 0.45, w * 0.48, 0.028, baseMat, 22);
+    cyl(g, 0, h * 0.45, 0, 0.011, 0.013, h * 0.82, baseMat, 12);
+    const head = cyl(g, 0, h * 0.88, 0.018, w * 0.28, w * 0.28, 0.038, baseMat, 20);
+    head.rotation.x = Math.PI / 2 - 0.35;
+    const lens = cyl(g, 0, h * 0.88, 0.038, w * 0.22, w * 0.22, 0.014, lensMat, 20);
+    lens.rotation.x = Math.PI / 2 - 0.35;
+    lens.castShadow = false;
+    const pt = new T.PointLight(hexInt(accent), 1.1, 4.8, 1.5);
+    pt.userData.lampScale = 0.95;
+    pt.position.set(0, h * 0.88, 0.09);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "lava_lamp") {
+    const metalMat = m(primary, "metal");
+    const glassMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: hexInt(accent), emissive: hexInt(accent), emissiveIntensity: 0.45, transparent: true, opacity: 0.62, roughness: 0.15 }),
+    );
+    const waxMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: 0xffffff, emissive: hexInt(accent), emissiveIntensity: 1.75, roughness: 0.3 }),
+    );
+    cyl(g, 0, h * 0.12, 0, w * 0.24, w * 0.42, h * 0.24, metalMat, 20);
+    cyl(g, 0, h * 0.54, 0, w * 0.16, w * 0.34, h * 0.62, glassMat, 20);
+    cyl(g, 0, h * 0.91, 0, w * 0.12, w * 0.16, h * 0.14, metalMat, 18);
+    addMesh(g, new T.SphereGeometry(w * 0.15, 12, 10), waxMat, 0.008, h * 0.42, 0);
+    addMesh(g, new T.SphereGeometry(w * 0.11, 12, 10), waxMat, -0.01, h * 0.62, 0.006);
+    addMesh(g, new T.SphereGeometry(w * 0.08, 10, 8), waxMat, 0.005, h * 0.74, -0.004);
+    const pt = new T.PointLight(hexInt(accent), 0.85, 3.6, 1.6);
+    pt.userData.lampScale = 0.6;
+    pt.position.set(0, h * 0.56, 0);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "desk_led_clock") {
+    const bodyMat = m(primary, "metal");
+    const faceMat = makeClockFaceMaterial(accent, patchMaterial);
+    box(g, 0, h / 2, 0, w, h, d, bodyMat, 0.008);
+    box(g, 0, h / 2, d / 2 + 0.002, w - 0.016, h - 0.016, 0.004, faceMat);
+  } else if (item.type === "plant_stand") {
+    const standMat = m(accent, "wood");
+    const leafMat = m(primary, "fabric");
+    const potMat = m("#e4dcd0", "stone");
+    cyl(g, 0, h * 0.45, 0, 0.018, 0.022, h * 0.9, standMat, 14);
+    const tiers = [
+      [-w * 0.26, h * 0.34, d * 0.2, 0.1],
+      [w * 0.24, h * 0.62, -d * 0.16, 0.11],
+      [-w * 0.04, h * 0.9, d * 0.02, 0.12],
+    ];
+    for (const [px, py, pz, r] of tiers) {
+      box(g, px / 2, py - 0.04, pz / 2, Math.hypot(px, pz) + 0.04, 0.018, 0.032, standMat).rotation.y = Math.atan2(-pz, px);
+      cyl(g, px, py, pz, r, r, 0.02, standMat, 18);
+      cyl(g, px, py + 0.075, pz, r * 0.72, r * 0.56, 0.13, potMat, 16);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const leaf = addMesh(g, new T.SphereGeometry(r * 0.52, 10, 8), leafMat, px + Math.cos(a) * r * 0.5, py + 0.18 + (i % 2) * 0.03, pz + Math.sin(a) * r * 0.5);
+        leaf.scale.set(1.2, 0.35, 0.7);
+        leaf.rotation.y = a;
+      }
+    }
+  } else if (item.type === "floor_cushion") {
+    const clothMat = m(primary, "knit");
+    const tuftMat = m(accent, "fabric");
+    cyl(g, 0, h / 2, 0, w * 0.48, w * 0.5, h * 0.9, clothMat, 28);
+    addMesh(g, new T.SphereGeometry(w * 0.47, 24, 14), clothMat, 0, h * 0.48, 0).scale.set(1, (h / w) * 0.95, 1);
+    cyl(g, 0, h * 0.95, 0, 0.035, 0.035, 0.022, tuftMat, 14);
   } else if (item.type === "custom_glb" && item.modelUrl) {
     const placeholder = box(
       g,
@@ -2115,6 +2692,9 @@ const CENTERED_Y_TYPES = new Set([
   "hex_panels",
   "hanging_vines",
   "wall_clock",
+  "soundbar_tv",
+  "display_case",
+  "wall_planter",
 ]);
 
 export function getItemVerticalBounds(type, h) {

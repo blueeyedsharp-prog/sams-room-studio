@@ -417,7 +417,7 @@ async function init() {
       ? (Number(lighting.lampIntensity) || 0.9) * 1.4
       : 0;
     for (const pt of lampLights) {
-      pt.intensity = lampPower;
+      pt.intensity = lampPower * (pt.userData?.lampScale ?? 1);
     }
     renderer.shadowMap.needsUpdate = true;
   }
@@ -1788,7 +1788,7 @@ async function init() {
     const items = state.config.items;
     const sel = items.find((i) => i.id === state.selectedItemId);
     const u = unitSuffix();
-    const categories = ["Furniture", "Wall Decor", "Floor & Plants"];
+    const categories = ["Furniture", "Wall Decor", "Lighting & Tech", "Floor & Plants"];
     const supportsImage = sel && ["poster", "tapestry", "rug", "road_sign"].includes(sel.type);
 
     panel.innerHTML = `
@@ -1866,13 +1866,39 @@ async function init() {
             </label>
           </div>
           <div class="grid-2">
-            <label class="field">Primary Color
+            <label class="field">${sel.type === "bed" ? "Bedding / Duvet" : "Primary Color"}
               <input id="sel-color" type="color" value="${sel.color || "#7c5840"}">
             </label>
-            <label class="field">Accent Color
+            <label class="field">${sel.type === "bed" ? "Frame Color" : "Accent Color"}
               <input id="sel-accent" type="color" value="${sel.accent || "#d9cfc2"}">
             </label>
           </div>
+          ${
+            sel.type === "bed"
+              ? `
+            <div class="grid-2" style="align-items: end;">
+              <label class="field">Throw Blanket
+                <input id="sel-throw" type="color" value="${sel.throwColor || "#b65a3a"}">
+              </label>
+              ${sel.throwColor ? `<button type="button" id="clear-throw-btn" class="kelvin-chip">Clear Throw</button>` : `<span class="muted">Pick color to add throw</span>`}
+            </div>
+            <div class="chip-row">
+              ${[
+                ["Crimson", "#be1d29", ""],
+                ["Oatmeal", "#dfd3c1", "#b65a3a"],
+                ["Charcoal", "#262b36", "#1f5482"],
+                ["Sage", "#6e8771", "#e7dfd1"],
+                ["Navy", "#243b5e", "#d9c9b2"],
+              ]
+                .map(
+                  ([name, col, thr]) =>
+                    `<button type="button" class="kelvin-chip" data-bed-col="${col}" data-bed-throw="${thr}">${name}</button>`,
+                )
+                .join("")}
+            </div>
+          `
+              : ""
+          }
         </div>
       `
           : `<div class="card"><span class="muted">Click any item in the 3D room or list below to edit it.</span></div>`
@@ -2014,6 +2040,31 @@ async function init() {
         setSaveStatus(true);
         rebuildItems();
       });
+      if (sel.type === "bed") {
+        $("#sel-throw")?.addEventListener("input", (e) => {
+          const hadThrow = Boolean(sel.throwColor);
+          sel.throwColor = e.target.value;
+          setSaveStatus(true);
+          rebuildItems();
+          if (!hadThrow) renderDecorPanel();
+        });
+        $("#clear-throw-btn")?.addEventListener("click", () => {
+          delete sel.throwColor;
+          setSaveStatus(true);
+          rebuildItems();
+          renderDecorPanel();
+        });
+        for (const btn of panel.querySelectorAll("[data-bed-col]")) {
+          btn.addEventListener("click", () => {
+            sel.color = btn.dataset.bedCol;
+            if (btn.dataset.bedThrow) sel.throwColor = btn.dataset.bedThrow;
+            else delete sel.throwColor;
+            setSaveStatus(true);
+            rebuildItems();
+            renderDecorPanel();
+          });
+        }
+      }
 
       $("#dup-item-btn").addEventListener("click", () => {
         const copy = {
