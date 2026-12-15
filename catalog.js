@@ -103,6 +103,42 @@ export const CATALOG = [
     accent: "#c89f6e",
     wallMounted: false,
   },
+  {
+    type: "cube_shelf",
+    category: "Furniture",
+    label: "Cube Shelf (2x4)",
+    w: 0.78,
+    h: 1.46,
+    d: 0.38,
+    y: 0,
+    color: "#e6e1d8",
+    accent: "#3b566e",
+    wallMounted: false,
+  },
+  {
+    type: "standing_mirror",
+    category: "Furniture",
+    label: "Full-Length Mirror",
+    w: 0.56,
+    h: 1.68,
+    d: 0.05,
+    y: 0,
+    color: "#1e2026",
+    accent: "#c5cfdc",
+    wallMounted: false,
+  },
+  {
+    type: "mini_fridge",
+    category: "Furniture",
+    label: "Mini Fridge",
+    w: 0.48,
+    h: 0.82,
+    d: 0.5,
+    y: 0,
+    color: "#181a20",
+    accent: "#363a45",
+    wallMounted: false,
+  },
 
   // Wall Decor
   {
@@ -211,6 +247,54 @@ export const CATALOG = [
     y: 1.2,
     color: "#3d5364",
     accent: "#df9b62",
+    wallMounted: true,
+  },
+  {
+    type: "neon_sign",
+    category: "Wall Decor",
+    label: "Neon Wall Sign",
+    w: 0.72,
+    h: 0.34,
+    d: 0.03,
+    y: 1.52,
+    color: "#ff4db8",
+    accent: "#38d9ff",
+    wallMounted: true,
+  },
+  {
+    type: "hex_panels",
+    category: "Wall Decor",
+    label: "Hex Light Panels",
+    w: 0.92,
+    h: 0.78,
+    d: 0.025,
+    y: 1.5,
+    color: "#5ce1ff",
+    accent: "#8f5bff",
+    wallMounted: true,
+  },
+  {
+    type: "hanging_vines",
+    category: "Wall Decor",
+    label: "Hanging Wall Vines",
+    w: 0.95,
+    h: 1.15,
+    d: 0.08,
+    y: 1.75,
+    color: "#3f7d47",
+    accent: "#6e4d37",
+    wallMounted: true,
+  },
+  {
+    type: "wall_clock",
+    category: "Wall Decor",
+    label: "Wall Clock",
+    w: 0.34,
+    h: 0.34,
+    d: 0.035,
+    y: 1.68,
+    color: "#1e2026",
+    accent: "#d5ab6a",
     wallMounted: true,
   },
 
@@ -323,9 +407,64 @@ export const CATALOG = [
     accent: "#2d6ea8",
     wallMounted: false,
   },
+  {
+    type: "guitar_stand",
+    category: "Floor & Plants",
+    label: "Guitar on Stand",
+    w: 0.42,
+    h: 1.05,
+    d: 0.36,
+    y: 0.0,
+    color: "#8f2626",
+    accent: "#1e2026",
+    wallMounted: false,
+  },
 ];
 
 const artCache = new Map();
+const customImageCache = new Map();
+let sharedGltfLoader = null;
+
+function loadCustomImageMaterial(url, props, patchMaterial) {
+  const key = `${url}:${props?.roughness ?? 0.65}`;
+  if (customImageCache.has(key)) return customImageCache.get(key);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#222630";
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+
+  const mat = patchMaterial(
+    new T.MeshStandardMaterial({
+      map: tex,
+      side: T.DoubleSide,
+      roughness: props?.roughness ?? 0.65,
+      metalness: props?.metalness ?? 0.0,
+    }),
+  );
+
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const w = Math.min(1024, Math.max(64, img.naturalWidth || 512));
+    const h = Math.min(1024, Math.max(64, img.naturalHeight || 512));
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    tex.needsUpdate = true;
+  };
+  img.src = url;
+
+  customImageCache.set(key, mat);
+  return mat;
+}
 
 function finalizeTex(canvas) {
   const tex = new T.CanvasTexture(canvas);
@@ -1133,7 +1272,7 @@ export function buildRoomShell(config, surface, day, patchMaterial) {
   return { group, ceiling, bulbMat: null, snapTriangles, snapLines: [] };
 }
 
-export function buildItemMesh(item, surface, patchMaterial) {
+export function buildItemMesh(item, surface, patchMaterial, onModelReady = null) {
   const g = new T.Group();
   g.userData.itemId = item.id;
   const w = Math.max(0.04, Number(item.w) || 0.5);
@@ -1316,7 +1455,9 @@ export function buildItemMesh(item, surface, patchMaterial) {
     box(g, -w * 0.22, h + 0.06, -d * 0.05, 0.11, 0.12, 0.11, m("#efe0a4", "wall"), 0.006);
     box(g, -w * 0.22, h + 0.135, -d * 0.05, 0.05, 0.045, 0.012, whiteLinen, 0.004);
   } else if (item.type === "road_sign") {
-    const signMat = makeRoadSignMaterial(primary, accent, patchMaterial);
+    const signMat = item.imageUrl
+      ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.35, metalness: 0.14 }, patchMaterial)
+      : makeRoadSignMaterial(primary, accent, patchMaterial);
     const signMesh = box(g, 0, h / 2, 0, w, h, d, signMat, 0.025);
     if ((Number(item.y) || 0) < 0.06) {
       signMesh.rotation.x = -0.11;
@@ -1409,7 +1550,9 @@ export function buildItemMesh(item, surface, patchMaterial) {
     }
   } else if (item.type === "poster") {
     const frameMat = m(primary, "metal");
-    const artMat = makeArtMaterial(accent, item.id || item.label || "art", patchMaterial);
+    const artMat = item.imageUrl
+      ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.65 }, patchMaterial)
+      : makeArtMaterial(accent, item.id || item.label || "art", patchMaterial);
     if (d > 0.012) {
       box(g, 0, 0, 0, w, h, d, frameMat, 0.004);
     }
@@ -1477,14 +1620,291 @@ export function buildItemMesh(item, surface, patchMaterial) {
       }
     }
   } else if (item.type === "tapestry") {
-    box(g, 0, 0, 0, w, h, d, m(primary, "knit"), 0.005);
-    box(g, 0, 0, d * 0.4, w * 0.72, h * 0.56, d * 0.5, m(accent, "fabric"), 0.004);
+    if (item.imageUrl) {
+      const customMat = loadCustomImageMaterial(item.imageUrl, { roughness: 0.9 }, patchMaterial);
+      box(g, 0, 0, 0, w, h, d, customMat, 0.004);
+    } else {
+      box(g, 0, 0, 0, w, h, d, m(primary, "knit"), 0.005);
+      box(g, 0, 0, d * 0.4, w * 0.72, h * 0.56, d * 0.5, m(accent, "fabric"), 0.004);
+    }
   } else if (item.type === "rug") {
-    const rugMat =
-      primary.toLowerCase() === "#8c2b31"
+    const rugMat = item.imageUrl
+      ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.95 }, patchMaterial)
+      : primary.toLowerCase() === "#8c2b31"
         ? makePersianRugMaterial("#6a1b20", accent, patchMaterial)
         : m(primary, "rug");
     box(g, 0, h / 2, 0, w, h, d, rugMat, 0.004);
+  } else if (item.type === "neon_sign") {
+    const backMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: 0xd8e6f5,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.15,
+      }),
+    );
+    const tubeMatA = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(primary),
+        emissive: hexInt(primary),
+        emissiveIntensity: 1.65,
+        roughness: 0.25,
+      }),
+    );
+    const tubeMatB = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        emissive: hexInt(accent),
+        emissiveIntensity: 1.65,
+        roughness: 0.25,
+      }),
+    );
+    box(g, 0, 0, 0, w, h, d * 0.4, backMat, 0.006);
+    const curve = new T.CatmullRomCurve3([
+      new T.Vector3(-w * 0.4, -h * 0.15, d * 0.4),
+      new T.Vector3(-w * 0.15, h * 0.26, d * 0.4),
+      new T.Vector3(w * 0.15, -h * 0.22, d * 0.4),
+      new T.Vector3(w * 0.4, h * 0.18, d * 0.4),
+    ]);
+    const waveTube = new T.Mesh(new T.TubeGeometry(curve, 28, 0.011, 8, false), tubeMatA);
+    g.add(waveTube);
+    box(g, 0, -h * 0.26, d * 0.4, w * 0.74, 0.018, 0.018, tubeMatB, 0.006);
+    const pt = new T.PointLight(hexInt(primary), 0.75, 3.6, 1.5);
+    pt.position.set(0, 0, d + 0.08);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "hex_panels") {
+    const matA = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(primary),
+        emissive: hexInt(primary),
+        emissiveIntensity: 1.15,
+        roughness: 0.35,
+      }),
+    );
+    const matB = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        emissive: hexInt(accent),
+        emissiveIntensity: 1.15,
+        roughness: 0.35,
+      }),
+    );
+    const r = Math.min(w * 0.17, h * 0.21);
+    const dx = r * 1.58;
+    const dy = r * 0.92;
+    const coords = [
+      [0, 0],
+      [-dx, dy],
+      [-dx, -dy],
+      [dx, dy],
+      [dx, -dy],
+      [0, dy * 2],
+      [dx * 2, 0],
+    ];
+    coords.forEach(([px, py], idx) => {
+      const hex = cyl(g, px, py, 0, r, r, d, idx % 2 === 0 ? matA : matB, 6);
+      hex.rotation.x = Math.PI / 2;
+      hex.castShadow = false;
+    });
+    const pt = new T.PointLight(hexInt(primary), 0.7, 3.8, 1.5);
+    pt.position.set(0, 0, d + 0.08);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "hanging_vines") {
+    const leafMat = m(primary, "fabric");
+    const barMat = m(accent, "wood");
+    box(g, 0, h * 0.45, 0, w, 0.036, d * 0.7, barMat, 0.008);
+    const strands = 6;
+    for (let s = 0; s < strands; s++) {
+      const sx = -w * 0.42 + (s * w * 0.84) / (strands - 1);
+      const len = h * (0.58 + ((s * 3) % 4) * 0.1);
+      cyl(g, sx, h * 0.45 - len / 2, d * 0.22, 0.004, 0.004, len, leafMat, 6);
+      const leaves = 6;
+      for (let l = 0; l < leaves; l++) {
+        const ly = h * 0.4 - (l + 0.5) * (len / leaves);
+        const leaf = addMesh(
+          g,
+          new T.SphereGeometry(0.032, 10, 8),
+          leafMat,
+          sx + (l % 2 === 0 ? -0.025 : 0.025),
+          ly,
+          d * 0.26,
+        );
+        leaf.scale.set(0.85, 1.35, 0.4);
+        leaf.rotation.z = l % 2 === 0 ? 0.35 : -0.35;
+      }
+    }
+  } else if (item.type === "wall_clock") {
+    const rimMat = m(primary, "metal");
+    const handMat = m(accent, "metal");
+    const faceMat = patchMaterial(new T.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.7 }));
+    const rim = cyl(g, 0, 0, 0, w / 2, w / 2, d, rimMat, 28);
+    rim.rotation.x = Math.PI / 2;
+    const face = cyl(g, 0, 0, d * 0.42, w * 0.45, w * 0.45, d * 0.3, faceMat, 28);
+    face.rotation.x = Math.PI / 2;
+    const hour = box(g, 0, w * 0.1, d * 0.62, 0.012, w * 0.22, 0.006, handMat);
+    hour.rotation.z = 0.55;
+    const min = box(g, w * 0.11, 0, d * 0.65, w * 0.28, 0.009, 0.006, handMat);
+    min.rotation.z = 0.25;
+  } else if (item.type === "cube_shelf") {
+    const frameMat = m(primary, "wall");
+    const binMat = m(accent, "fabric");
+    const thick = 0.028;
+    // Outer frame + 1 center vertical + 3 inner horizontal shelves (2x4 Kallax)
+    box(g, -w / 2 + thick / 2, h / 2, 0, thick, h, d, frameMat, 0.004);
+    box(g, w / 2 - thick / 2, h / 2, 0, thick, h, d, frameMat, 0.004);
+    box(g, 0, h / 2, 0, thick * 0.85, h - thick * 2, d - 0.01, frameMat);
+    for (let r = 0; r <= 4; r++) {
+      const sy = thick / 2 + (r * (h - thick)) / 4;
+      box(g, 0, sy, 0, w - 0.01, thick, d, frameMat, 0.004);
+    }
+    const cellW = (w - thick * 3) / 2;
+    const cellH = (h - thick * 5) / 4;
+    // Two fabric storage cubes in bottom row + vinyl/books above
+    for (const col of [-1, 1]) {
+      box(g, col * (cellW / 2 + thick / 2), thick + cellH * 0.46, 0.01, cellW * 0.88, cellH * 0.88, d * 0.88, binMat, 0.015);
+    }
+    const vinylCols = ["#b84e44", "#466886", "#c69e50", "#4b7258", "#d8d1c2"];
+    for (let v = 0; v < 5; v++) {
+      box(g, -cellW * 0.62 + v * 0.036, thick * 2 + cellH + cellH * 0.42, 0.02, 0.024, cellH * 0.82, d * 0.78, m(vinylCols[v], "fabric"));
+    }
+    cyl(g, cellW * 0.55, thick * 3 + cellH * 2 + 0.06, 0, 0.055, 0.045, 0.11, m("#d8cfc2", "stone"), 16);
+    addMesh(g, new T.SphereGeometry(0.07, 12, 10), m("#3d6d47", "fabric"), cellW * 0.55, thick * 3 + cellH * 2 + 0.15, 0);
+  } else if (item.type === "standing_mirror") {
+    const frameMat = m(primary, "metal");
+    const glassMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        metalness: 0.92,
+        roughness: 0.06,
+        side: T.DoubleSide,
+      }),
+    );
+    const frame = box(g, 0, h / 2, 0, w, h, d, frameMat, 0.015);
+    const glass = box(g, 0, h / 2, d / 2 + 0.002, w - 0.05, h - 0.05, 0.006, glassMat);
+    frame.rotation.x = -0.07;
+    glass.rotation.x = -0.07;
+    box(g, 0, h * 0.35, -0.18, w * 0.72, h * 0.7, 0.025, frameMat).rotation.x = 0.24;
+  } else if (item.type === "mini_fridge") {
+    const bodyMat = m(primary, "metal");
+    const trimMat = m(accent, "metal");
+    box(g, 0, h / 2, 0, w, h, d, bodyMat, 0.02);
+    box(g, 0, h * 0.5, d / 2 + 0.012, w - 0.02, h - 0.04, 0.028, bodyMat, 0.015);
+    box(g, w * 0.36, h * 0.68, d / 2 + 0.032, 0.022, 0.16, 0.02, trimMat, 0.005);
+    box(g, 0, h - 0.015, 0, w + 0.01, 0.025, d + 0.01, trimMat, 0.005);
+  } else if (item.type === "guitar_stand") {
+    const standMat = m(accent, "metal");
+    const bodyMat = m(primary, "wood");
+    const neckMat = m("#d4ae7e", "wood");
+    // A-frame stand
+    for (const sx of [-1, 1]) {
+      const leg = box(g, sx * 0.14, 0.22, 0, 0.022, 0.46, 0.022, standMat);
+      leg.rotation.z = sx * 0.28;
+      box(g, sx * 0.14, 0.02, 0.08, 0.024, 0.024, 0.28, standMat);
+    }
+    // Guitar body, pickguard, neck, headstock tilted gently on stand
+    const guitar = new T.Group();
+    guitar.position.set(0, 0.08, 0.02);
+    guitar.rotation.x = -0.18;
+    const lower = cyl(guitar, 0, 0.22, 0, w * 0.38, w * 0.38, 0.046, bodyMat, 22);
+    lower.rotation.x = Math.PI / 2;
+    const upper = cyl(guitar, 0, 0.38, 0, w * 0.29, w * 0.29, 0.046, bodyMat, 20);
+    upper.rotation.x = Math.PI / 2;
+    box(guitar, 0.03, 0.27, 0.026, w * 0.34, 0.2, 0.006, whiteLinen, 0.003);
+    box(guitar, 0, 0.66, 0.01, 0.042, 0.44, 0.022, neckMat);
+    box(guitar, 0, 0.91, 0.008, 0.07, 0.11, 0.018, bodyMat, 0.005);
+    g.add(guitar);
+  } else if (item.type === "custom_glb" && item.modelUrl) {
+    const placeholder = box(
+      g,
+      0,
+      h / 2,
+      0,
+      w,
+      h,
+      d,
+      patchMaterial(
+        new T.MeshStandardMaterial({
+          color: 0x5ce1ff,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.45,
+        }),
+      ),
+    );
+    if (!sharedGltfLoader) sharedGltfLoader = new T.GLTFLoader();
+    sharedGltfLoader.load(
+      item.modelUrl,
+      (gltf) => {
+        g.remove(placeholder);
+        placeholder.geometry.dispose();
+        placeholder.material.dispose();
+
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+
+        // Compute bounds manually using Vector3 (Box3 is not exported by ./three.js)
+        let minX = Infinity,
+          minY = Infinity,
+          minZ = Infinity;
+        let maxX = -Infinity,
+          maxY = -Infinity,
+          maxZ = -Infinity;
+        const corner = new T.Vector3();
+
+        model.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          if (Array.isArray(obj.material)) {
+            obj.material = obj.material.map((matItem) => patchMaterial(matItem));
+          } else if (obj.material) {
+            obj.material = patchMaterial(obj.material);
+          }
+          if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+          const bb = obj.geometry.boundingBox;
+          if (!bb) return;
+          for (const bx of [bb.min.x, bb.max.x]) {
+            for (const by of [bb.min.y, bb.max.y]) {
+              for (const bz of [bb.min.z, bb.max.z]) {
+                corner.set(bx, by, bz).applyMatrix4(obj.matrixWorld);
+                if (corner.x < minX) minX = corner.x;
+                if (corner.y < minY) minY = corner.y;
+                if (corner.z < minZ) minZ = corner.z;
+                if (corner.x > maxX) maxX = corner.x;
+                if (corner.y > maxY) maxY = corner.y;
+                if (corner.z > maxZ) maxZ = corner.z;
+              }
+            }
+          }
+        });
+
+        if (Number.isFinite(minX)) {
+          const curW = Math.max(0.001, maxX - minX);
+          const curH = Math.max(0.001, maxY - minY);
+          const curD = Math.max(0.001, maxZ - minZ);
+          const scale = h / curH;
+          model.scale.setScalar(scale);
+          model.position.set(
+            -((minX + maxX) / 2) * scale,
+            -minY * scale,
+            -((minZ + maxZ) / 2) * scale,
+          );
+          g.userData.loadedBounds = {
+            w: Number((curW * scale).toFixed(2)),
+            h: Number((curH * scale).toFixed(2)),
+            d: Number((curD * scale).toFixed(2)),
+          };
+        }
+        g.add(model);
+        if (onModelReady) onModelReady(g);
+      },
+      undefined,
+      (err) => {
+        console.error("GLB load failed:", err);
+      },
+    );
   } else if (item.type === "tall_plant") {
     const leafMat = m(primary, "fabric");
     const potMat = m(accent, "stone");
@@ -1564,6 +1984,10 @@ const CENTERED_Y_TYPES = new Set([
   "floating_shelf",
   "pegboard",
   "tapestry",
+  "neon_sign",
+  "hex_panels",
+  "hanging_vines",
+  "wall_clock",
 ]);
 
 export function getItemVerticalBounds(type, h) {

@@ -40,9 +40,16 @@ const state = {
   showHandles: true,
   drawMode: false,
   drawPoints: [],
+  placeDef: null,
+  placeRot: 0,
+  uploadTarget: "poster",
   cinema: true,
   activeView: "doorway",
 };
+
+const WALL_SNAP_TYPES = new Set(
+  CATALOG.filter((c) => c.wallMounted).map((c) => c.type),
+);
 
 function toUnit(meters) {
   return state.config?.room?.units === "ft"
@@ -229,6 +236,20 @@ async function init() {
   selMesh.renderOrder = 999;
   scene.add(selMesh);
 
+  const placeGhost = new T.Mesh(
+    new T.BoxGeometry(1, 1, 1),
+    new T.MeshBasicMaterial({
+      color: 0x5ce1ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.9,
+      depthTest: false,
+    }),
+  );
+  placeGhost.visible = false;
+  placeGhost.renderOrder = 998;
+  scene.add(placeGhost);
+
   // Preview marker + tube for + Draw Strip mode
   const previewDot = new T.Mesh(
     new T.SphereGeometry(0.036, 16, 12),
@@ -392,6 +413,16 @@ async function init() {
         item,
         surface,
         lightingEngine.patchMaterial,
+        (loadedGroup) => {
+          const b = loadedGroup.userData.loadedBounds;
+          if (b && item.type === "custom_glb") {
+            item.w = b.w;
+            item.d = b.d;
+            if (state.selectedItemId === item.id) updateSelectionBox();
+            rebuildWalkObstacles();
+          }
+          renderer.shadowMap.needsUpdate = true;
+        },
       );
       itemsGroup.add(group);
       itemEntries.set(item.id, { item, group });
@@ -763,7 +794,116 @@ async function init() {
     $("#draw-finish-btn").disabled = count < 2;
   }
 
+  function snapDecorToRoom(origin, dir, def, rotOverride = 0) {
+    const H = state.scan?.meta?.ceilingHeight || state.config.room.height || 2.43;
+    const isWall = !!def.wallMounted;
+    let bestT = Infinity;
+    let bestTri = null;
+
+    for (const tri of snapTriangles) {
+      if (isWall && tri.kind !== "wall") continue;
+      if (!isWall && tri.kind !== "floor") continue;
+      if (dir.dot(tri.normal) >= -0.04) continue;
+      const t = intersectTriangle(origin, dir, tri.a, tri.b, tri.c);
+      if (t !== null && t < bestT) {
+        bestT = t;
+        bestTri = tri;
+      }
+    }
+    if (!bestTri) return null;
+
+    const pt = origin.clone().addScaledVector(dir, bestT);
+    const [yMin, yMax] = getItemVerticalBounds(def.type, def.h);
+    const yMid = (yMin + yMax) / 2;
+
+    if (isWall) {
+      pt.addScaledVector(bestTri.normal, (def.d || 0.03) / 2 + 0.008);
+      const rot = Math.round(
+        (Math.atan2(bestTri.normal.x, bestTri.normal.z) * 180) / Math.PI,
+      );
+      const minCenterY = 0.08 + (def.h / 2 - yMid);
+      const maxCenterY = H - 0.08 - (def.h / 2 + yMid);
+      const y = Number(
+        Math.max(0, Math.min(maxCenterY, Math.max(minCenterY, pt.y - yMid))).toFixed(3),
+      );
+      return {
+        x: Number(pt.x.toFixed(3)),
+        y,
+        z: Number(pt.z.toFixed(3)),
+        rot,
+      };
+    }
+
+    return {
+      x: Number(Math.max(-2.1, Math.min(1.75, pt.x)).toFixed(3)),
+      y: Number((def.y ?? 0).toFixed(3)),
+      z: Number(Math.max(-2.1, Math.min(1.9, pt.z)).toFixed(3)),
+      rot: rotOverride,
+    };
+  }
+
+  function startPlaceMode(def) {
+    if (state.drawMode) setDrawMode(false);
+    if (state.walkMode) toggleWalk(false);
+    state.placeDef = def;
+    state.placeRot = def.wallMounted ? 180 : 0;
+    placeGhost.visible = false;
+    $("#viewport").classList.add("drawing-mode");
+    $("#place-bar").classList.remove("hidden");
+    $("#place-status").textContent = def.wallMounted
+      ? `Click any wall to place ${def.label}`
+      : `Click floor to place ${def.label} • Press R to rotate (${state.placeRot}°)`;
+    updateSelectionBox();
+  }
+
+  function stopPlaceMode() {
+    state.placeDef = null;
+    placeGhost.visible = false;
+    if (!state.drawMode) $("#viewport").classList.remove("drawing-mode");
+    $("#place-bar").classList.add("hidden");
+    updateSelectionBox();
+  }
+
+  function spawnItemAt(def, pos) {
+    const created = {
+      id: makeId(def.type),
+      type: def.type,
+      label: def.label,
+      x: Number(pos.x.toFixed(3)),
+      y: Number(pos.y.toFixed(3)),
+      z: Number(pos.z.toFixed(3)),
+      rot: pos.rot ?? 0,
+      w: def.w,
+      h: def.h,
+      d: def.d,
+      color: def.color,
+      accent: def.accent,
+      ...(def.imageUrl ? { imageUrl: def.imageUrl } : {}),
+      ...(def.modelUrl ? { modelUrl: def.modelUrl } : {}),
+    };
+    state.config.items.push(created);
+    state.selectedItemId = created.id;
+    setSaveStatus(true);
+    rebuildItems();
+    renderDecorPanel();
+  }
+
+  function updatePlacePreview(pos) {
+    if (!pos || !state.placeDef) {
+      placeGhost.visible = false;
+      return;
+    }
+    const def = state.placeDef;
+    const [yMin, yMax] = getItemVerticalBounds(def.type, def.h);
+    const cy = (yMin + yMax) / 2;
+    placeGhost.visible = true;
+    placeGhost.scale.set(def.w + 0.02, def.h + 0.02, def.d + 0.02);
+    placeGhost.position.set(pos.x, pos.y + cy, pos.z);
+    placeGhost.rotation.y = ((pos.rot || 0) * Math.PI) / 180;
+  }
+
   function setDrawMode(enabled) {
+    if (enabled && state.placeDef) stopPlaceMode();
     state.drawMode = enabled;
     state.drawPoints = [];
     if (enabled && state.walkMode) toggleWalk(false);
@@ -800,16 +940,22 @@ async function init() {
     renderStripsPanel();
   }
 
-  // ---------------- Pointer Events: Handle Drag, Furniture Drag, Draw Click ----------------
+  // ---------------- Pointer Events: Handle Drag, Furniture Drag, Draw/Place Click ----------------
   let dragStripState = null;
   let dragItemState = null;
   let drawClickDown = null;
+  let placeClickDown = null;
   let lastStripWeightRebuild = 0;
 
   renderer.domElement.addEventListener(
     "pointerdown",
     (e) => {
       if (state.walkMode || e.button !== 0) return;
+
+      if (state.placeDef) {
+        placeClickDown = { x: e.clientX, y: e.clientY };
+        return;
+      }
 
       if (state.drawMode) {
         drawClickDown = { x: e.clientX, y: e.clientY };
@@ -890,6 +1036,13 @@ async function init() {
   );
 
   window.addEventListener("pointermove", (e) => {
+    if (state.placeDef) {
+      const { origin, dir } = getPointerRay(e.clientX, e.clientY);
+      const snapped = snapDecorToRoom(origin, dir, state.placeDef, state.placeRot);
+      updatePlacePreview(snapped);
+      return;
+    }
+
     if (state.drawMode) {
       const { origin, dir } = getPointerRay(e.clientX, e.clientY);
       const anchor =
@@ -975,6 +1128,29 @@ async function init() {
 
     if (dragItemState) {
       dragItemState.moved = true;
+      const item = dragItemState.item;
+      if (!dragItemState.vertical && WALL_SNAP_TYPES.has(item.type)) {
+        const { origin, dir } = getPointerRay(e.clientX, e.clientY);
+        const snapped = snapDecorToRoom(
+          origin,
+          dir,
+          { ...item, wallMounted: true },
+          item.rot,
+        );
+        if (snapped) {
+          item.x = snapped.x;
+          item.y = snapped.y;
+          item.z = snapped.z;
+          item.rot = snapped.rot;
+          dragItemState.group.position.set(item.x, item.y, item.z);
+          dragItemState.group.rotation.y = (item.rot * Math.PI) / 180;
+          updateSelectionBox();
+          setSaveStatus(true);
+          if (getActiveTab() === "decor") syncSelectedCoordsInputs();
+          return;
+        }
+      }
+
       const hit = rayPlaneHit(
         e.clientX,
         e.clientY,
@@ -986,25 +1162,21 @@ async function init() {
       const H = state.scan?.meta?.ceilingHeight || state.config.room.height || 2.43;
       if (dragItemState.vertical) {
         const dy = hit.y - dragItemState.startHit.y;
-        dragItemState.item.y = Number(
+        item.y = Number(
           Math.max(0, Math.min(H - 0.05, dragItemState.startPos.y + dy)).toFixed(3),
         );
       } else {
         const dx = hit.x - dragItemState.startHit.x;
         const dz = hit.z - dragItemState.startHit.z;
-        dragItemState.item.x = Number(
+        item.x = Number(
           Math.max(-2.1, Math.min(1.75, dragItemState.startPos.x + dx)).toFixed(3),
         );
-        dragItemState.item.z = Number(
+        item.z = Number(
           Math.max(-2.1, Math.min(1.9, dragItemState.startPos.z + dz)).toFixed(3),
         );
       }
 
-      dragItemState.group.position.set(
-        dragItemState.item.x,
-        dragItemState.item.y,
-        dragItemState.item.z,
-      );
+      dragItemState.group.position.set(item.x, item.y, item.z);
       updateSelectionBox();
       setSaveStatus(true);
       if (getActiveTab() === "decor") syncSelectedCoordsInputs();
@@ -1012,6 +1184,21 @@ async function init() {
   });
 
   window.addEventListener("pointerup", (e) => {
+    if (state.placeDef && placeClickDown && e.button === 0) {
+      const dist = Math.hypot(e.clientX - placeClickDown.x, e.clientY - placeClickDown.y);
+      placeClickDown = null;
+      if (dist < 5) {
+        const { origin, dir } = getPointerRay(e.clientX, e.clientY);
+        const snapped = snapDecorToRoom(origin, dir, state.placeDef, state.placeRot);
+        if (snapped) {
+          const def = state.placeDef;
+          stopPlaceMode();
+          spawnItemAt(def, snapped);
+        }
+      }
+      return;
+    }
+
     if (state.drawMode && drawClickDown && e.button === 0) {
       const dist = Math.hypot(e.clientX - drawClickDown.x, e.clientY - drawClickDown.y);
       drawClickDown = null;
@@ -1095,6 +1282,18 @@ async function init() {
 
   window.addEventListener("keydown", (e) => {
     if (e.target.closest("input, select, textarea")) return;
+    if (state.placeDef) {
+      if (e.key === "Escape") stopPlaceMode();
+      else if (e.key === "r" || e.key === "R") {
+        state.placeRot = (state.placeRot + 45) % 360;
+        if (state.placeRot > 180) state.placeRot -= 360;
+        if (!state.placeDef.wallMounted) {
+          $("#place-status").textContent =
+            `Click floor to place ${state.placeDef.label} • Press R to rotate (${state.placeRot}°)`;
+        }
+      }
+      return;
+    }
     if (state.drawMode) {
       if (e.key === "Escape") setDrawMode(false);
       else if (e.key === "Enter" && state.drawPoints.length >= 2) finishDrawStrip();
@@ -1209,6 +1408,137 @@ async function init() {
     if (zEl) zEl.value = toUnit(item.z);
   }
 
+  async function processUploadedImage(file, targetKind = "poster", replaceItem = null) {
+    const urlObj = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = urlObj;
+      });
+      const maxDim = 1024;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 512, img.naturalHeight || 512));
+      const cw = Math.max(32, Math.round((img.naturalWidth || 512) * scale));
+      const ch = Math.max(32, Math.round((img.naturalHeight || 512) * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      canvas.getContext("2d").drawImage(img, 0, 0, cw, ch);
+
+      const isPng = file.type === "image/png";
+      const mime = isPng ? "image/png" : "image/jpeg";
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.86));
+
+      let imageUrl;
+      if (state.isLocalServer && blob) {
+        const res = await fetch("./api/upload", {
+          method: "POST",
+          headers: {
+            "Content-Type": mime,
+            "X-Filename": encodeURIComponent(file.name || (isPng ? "art.png" : "art.jpg")),
+          },
+          body: blob,
+        });
+        if (!res.ok) throw new Error(await res.text());
+        imageUrl = (await res.json()).url;
+      } else {
+        imageUrl = canvas.toDataURL(mime, 0.84);
+      }
+
+      const aspect = cw / ch;
+      if (replaceItem) {
+        replaceItem.imageUrl = imageUrl;
+        setSaveStatus(true);
+        rebuildItems();
+        renderDecorPanel();
+        return;
+      }
+
+      const stem = (file.name || "Custom Art").replace(/\.[^.]+$/, "").slice(0, 28);
+      if (targetKind === "rug") {
+        const w = 2.0;
+        const d = Number((w / Math.max(0.4, Math.min(2.5, aspect))).toFixed(2));
+        startPlaceMode({
+          type: "rug",
+          label: `${stem} Rug`,
+          w,
+          h: 0.015,
+          d,
+          y: 0,
+          color: "#ffffff",
+          accent: "#ffffff",
+          wallMounted: false,
+          imageUrl,
+        });
+      } else if (targetKind === "tapestry") {
+        const w = 1.4;
+        const h = Number((w / Math.max(0.4, Math.min(2.5, aspect))).toFixed(2));
+        startPlaceMode({
+          type: "tapestry",
+          label: `${stem} Tapestry`,
+          w,
+          h,
+          d: 0.015,
+          y: 1.35,
+          color: "#ffffff",
+          accent: "#ffffff",
+          wallMounted: true,
+          imageUrl,
+        });
+      } else {
+        const frameless = targetKind === "print";
+        const h = 0.66;
+        const w = Number((h * Math.max(0.4, Math.min(2.4, aspect))).toFixed(2));
+        startPlaceMode({
+          type: "poster",
+          label: stem,
+          w,
+          h,
+          d: frameless ? 0.008 : 0.028,
+          y: 1.48,
+          color: "#1e2027",
+          accent: "#4d7894",
+          wallMounted: true,
+          imageUrl,
+        });
+      }
+    } finally {
+      URL.revokeObjectURL(urlObj);
+    }
+  }
+
+  async function processUploadedGlb(file) {
+    let modelUrl;
+    if (state.isLocalServer) {
+      const res = await fetch("./api/upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": "model/gltf-binary",
+          "X-Filename": encodeURIComponent(file.name || "model.glb"),
+        },
+        body: file,
+      });
+      if (!res.ok) throw new Error(await res.text());
+      modelUrl = (await res.json()).url;
+    } else {
+      modelUrl = URL.createObjectURL(file);
+    }
+    const stem = (file.name || "3D Model").replace(/\.[^.]+$/, "").slice(0, 28);
+    startPlaceMode({
+      type: "custom_glb",
+      label: stem,
+      w: 0.75,
+      h: 0.85,
+      d: 0.75,
+      y: 0,
+      color: "#cccccc",
+      accent: "#6aa4ff",
+      wallMounted: false,
+      modelUrl,
+    });
+  }
+
   function syncStripWaypointsInputs(strip) {
     const panel = $("#panel-strips");
     if (!panel) return;
@@ -1302,8 +1632,30 @@ async function init() {
     const sel = items.find((i) => i.id === state.selectedItemId);
     const u = unitSuffix();
     const categories = ["Furniture", "Wall Decor", "Floor & Plants"];
+    const supportsImage = sel && ["poster", "tapestry", "rug", "road_sign"].includes(sel.type);
 
     panel.innerHTML = `
+      <div class="card">
+        <div class="card-title"><span>Import Custom Art &amp; 3D Models</span></div>
+        <div class="grid-2">
+          <select id="upload-target">
+            <option value="poster" ${state.uploadTarget === "poster" ? "selected" : ""}>Framed Poster</option>
+            <option value="print" ${state.uploadTarget === "print" ? "selected" : ""}>Frameless Print</option>
+            <option value="tapestry" ${state.uploadTarget === "tapestry" ? "selected" : ""}>Wall Tapestry</option>
+            <option value="rug" ${state.uploadTarget === "rug" ? "selected" : ""}>Area Rug</option>
+          </select>
+          <button type="button" id="upload-img-btn" class="btn-primary">Upload Image</button>
+        </div>
+        <button type="button" id="upload-glb-btn" class="btn-ghost" style="width:100%;">
+          Import .glb 3D Model (Poly Pizza / Sketchfab / KIRI)
+        </button>
+        <input id="upload-img-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <input id="upload-glb-input" type="file" accept=".glb" hidden />
+        <div id="upload-msg" class="muted">
+          Or drag &amp; drop any image or .glb file straight onto the 3D room!
+        </div>
+      </div>
+
       ${
         sel
           ? `
@@ -1318,6 +1670,17 @@ async function init() {
           <label class="field">Label
             <input id="sel-label" type="text" value="${sel.label}">
           </label>
+          ${
+            supportsImage
+              ? `
+            <div class="chip-row">
+              <button type="button" id="replace-img-btn" class="kelvin-chip">Replace Image</button>
+              ${sel.imageUrl ? `<button type="button" id="reset-img-btn" class="kelvin-chip">Reset Art</button>` : ""}
+              <input id="replace-img-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            </div>
+          `
+              : ""
+          }
           <div class="grid-3">
             <label class="field">X (${u})
               <input id="sel-x" type="number" step="0.1" value="${toUnit(sel.x)}">
@@ -1359,7 +1722,8 @@ async function init() {
       }
 
       <div class="card">
-        <div class="card-title"><span>Add Furniture &amp; Decor</span></div>
+        <div class="card-title"><span>Click-to-Place Catalog</span></div>
+        <div class="muted">Click an item below, then click any wall or floor spot in the 3D room.</div>
         ${categories
           .map(
             (cat) => `
@@ -1392,7 +1756,48 @@ async function init() {
       </div>
     `;
 
+    $("#upload-target").addEventListener("change", (e) => {
+      state.uploadTarget = e.target.value;
+    });
+    $("#upload-img-btn").addEventListener("click", () => $("#upload-img-input").click());
+    $("#upload-glb-btn").addEventListener("click", () => $("#upload-glb-input").click());
+    $("#upload-img-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        await processUploadedImage(file, state.uploadTarget);
+      } catch (err) {
+        $("#upload-msg").textContent = err.message || "Image upload failed";
+      }
+      e.target.value = "";
+    });
+    $("#upload-glb-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        await processUploadedGlb(file);
+      } catch (err) {
+        $("#upload-msg").textContent = err.message || ".glb import failed";
+      }
+      e.target.value = "";
+    });
+
     if (sel) {
+      if (supportsImage) {
+        $("#replace-img-btn")?.addEventListener("click", () => $("#replace-img-input").click());
+        $("#replace-img-input")?.addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (file) await processUploadedImage(file, sel.type, sel);
+          e.target.value = "";
+        });
+        $("#reset-img-btn")?.addEventListener("click", () => {
+          delete sel.imageUrl;
+          setSaveStatus(true);
+          rebuildItems();
+          renderDecorPanel();
+        });
+      }
+
       $("#sel-label").addEventListener("change", (e) => {
         sel.label = e.target.value || sel.type;
         setSaveStatus(true);
@@ -1481,26 +1886,7 @@ async function init() {
       btn.addEventListener("click", () => {
         const def = CATALOG.find((c) => c.type === btn.dataset.spawn);
         if (!def) return;
-        const pos = getSpawnTransform(def, state.config.room);
-        const created = {
-          id: makeId(def.type),
-          type: def.type,
-          label: def.label,
-          x: Number(pos.x.toFixed(2)),
-          y: Number(pos.y.toFixed(2)),
-          z: Number(pos.z.toFixed(2)),
-          rot: pos.rot,
-          w: def.w,
-          h: def.h,
-          d: def.d,
-          color: def.color,
-          accent: def.accent,
-        };
-        items.push(created);
-        state.selectedItemId = created.id;
-        setSaveStatus(true);
-        rebuildItems();
-        renderDecorPanel();
+        startPlaceMode(def);
       });
     }
 
@@ -2029,6 +2415,43 @@ async function init() {
   });
   $("#draw-finish-btn").addEventListener("click", finishDrawStrip);
   $("#draw-cancel-btn").addEventListener("click", () => setDrawMode(false));
+
+  $("#place-center-btn").addEventListener("click", () => {
+    if (!state.placeDef) return;
+    const def = state.placeDef;
+    const pos = getSpawnTransform(def, state.config.room);
+    stopPlaceMode();
+    spawnItemAt(def, pos);
+  });
+  $("#place-cancel-btn").addEventListener("click", stopPlaceMode);
+
+  // Drag-and-drop images or .glb models directly onto the 3D viewport
+  let dragDepth = 0;
+  viewport.addEventListener("dragenter", (e) => {
+    e.preventDefault();
+    dragDepth++;
+    $("#drop-overlay").classList.remove("hidden");
+  });
+  viewport.addEventListener("dragover", (e) => {
+    e.preventDefault();
+  });
+  viewport.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) $("#drop-overlay").classList.add("hidden");
+  });
+  viewport.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    $("#drop-overlay").classList.add("hidden");
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".glb")) {
+      await processUploadedGlb(file);
+    } else if (/\.(png|jpe?g|webp)$/.test(lower) || file.type.startsWith("image/")) {
+      await processUploadedImage(file, state.uploadTarget || "poster");
+    }
+  });
 
   $("#handles-btn").addEventListener("click", () => {
     state.showHandles = !state.showHandles;

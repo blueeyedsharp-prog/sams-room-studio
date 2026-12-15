@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
 import posixpath
+import re
 import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +18,8 @@ from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "room-config.json"
+ASSETS_DIR = ROOT / "assets"
+ALLOWED_UPLOAD_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".glb"}
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -24,6 +28,12 @@ CONTENT_TYPES = {
     ".mjs": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
     ".txt": "text/plain; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".glb": "model/gltf-binary",
+    ".gltf": "model/gltf+json",
 }
 
 REQUIRED_CONFIG_KEYS = ("room", "openings", "items", "strips", "lighting")
@@ -223,6 +233,9 @@ class StudioHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/api/upload":
+            self._handle_upload()
+            return
         if parsed.path != "/api/config":
             self.send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
             return
@@ -244,6 +257,38 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_json({"ok": True})
         except (json.JSONDecodeError, ValueError) as exc:
             self.send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def _handle_upload(self) -> None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        if length <= 0 or length > 16 * 1024 * 1024:
+            self.send_json({"error": "Upload size must be between 1B and 16MB"}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        raw_name = unquote(self.headers.get("X-Filename", "upload.bin"))
+        ext = Path(raw_name).suffix.lower()
+        if ext not in ALLOWED_UPLOAD_EXTS:
+            self.send_json({"error": f"Unsupported file extension: {ext}"}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        stem = re.sub(r"[^a-zA-Z0-9_-]", "-", Path(raw_name).stem).strip("-")[:40] or "asset"
+        raw = self.rfile.read(length)
+        digest = hashlib.sha256(raw).hexdigest()[:8]
+        safe_name = f"{stem}-{digest}{ext}"
+
+        try:
+            ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+            dest = ASSETS_DIR / safe_name
+            tmp = dest.with_suffix(dest.suffix + ".tmp")
+            tmp.write_bytes(raw)
+            os.replace(tmp, dest)
+            self.send_json({"ok": True, "url": f"./assets/{safe_name}"})
         except Exception as exc:
             self.send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
