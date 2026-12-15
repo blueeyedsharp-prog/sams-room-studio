@@ -1,0 +1,1592 @@
+// Scanned 1:1 LiDAR room shell + parametric fallback + high-fidelity furniture
+// and decor catalog tailored to Sam's room photos and RoomPlan scan.
+import * as T from "./three.js";
+import { mapped, random } from "./surfaces.js";
+
+const { RoundedBoxGeometry } = T;
+
+export const CATALOG = [
+  // Furniture
+  {
+    type: "bed",
+    category: "Furniture",
+    label: "Bed",
+    w: 1.1,
+    h: 0.96,
+    d: 1.98,
+    y: 0,
+    color: "#be1d29",
+    accent: "#1c1e24",
+    wallMounted: false,
+  },
+  {
+    type: "desk",
+    category: "Furniture",
+    label: "PC Desk Setup",
+    w: 1.37,
+    h: 0.77,
+    d: 0.69,
+    y: 0,
+    color: "#2f231c",
+    accent: "#1d1f26",
+    wallMounted: false,
+  },
+  {
+    type: "chair",
+    category: "Furniture",
+    label: "Gaming Chair",
+    w: 0.64,
+    h: 1.18,
+    d: 0.64,
+    y: 0,
+    color: "#1b1d22",
+    accent: "#d1a44f",
+    wallMounted: false,
+  },
+  {
+    type: "nightstand",
+    category: "Furniture",
+    label: "Nightstand",
+    w: 0.45,
+    h: 0.68,
+    d: 0.36,
+    y: 0,
+    color: "#c49456",
+    accent: "#a87743",
+    wallMounted: false,
+  },
+  {
+    type: "dresser",
+    category: "Furniture",
+    label: "Dresser",
+    w: 0.68,
+    h: 1.13,
+    d: 0.48,
+    y: 0,
+    color: "#35211a",
+    accent: "#9e7c4d",
+    wallMounted: false,
+  },
+  {
+    type: "bookshelf",
+    category: "Furniture",
+    label: "Bookshelf",
+    w: 0.84,
+    h: 1.8,
+    d: 0.34,
+    y: 0,
+    color: "#6b4a35",
+    accent: "#282a32",
+    wallMounted: false,
+  },
+  {
+    type: "beanbag",
+    category: "Furniture",
+    label: "Lounge Beanbag",
+    w: 0.86,
+    h: 0.68,
+    d: 0.86,
+    y: 0,
+    color: "#b45e3e",
+    accent: "#dfd6c9",
+    wallMounted: false,
+  },
+  {
+    type: "side_table",
+    category: "Furniture",
+    label: "Side Table",
+    w: 0.48,
+    h: 0.52,
+    d: 0.48,
+    y: 0,
+    color: "#2c2b31",
+    accent: "#c89f6e",
+    wallMounted: false,
+  },
+
+  // Wall Decor
+  {
+    type: "road_sign",
+    category: "Wall Decor",
+    label: "Road Work Sign",
+    w: 1.18,
+    h: 1.18,
+    d: 0.04,
+    y: 0.0,
+    color: "#ea520c",
+    accent: "#161618",
+    wallMounted: true,
+  },
+  {
+    type: "poster",
+    category: "Wall Decor",
+    label: "Framed Poster",
+    w: 0.46,
+    h: 0.64,
+    d: 0.03,
+    y: 1.48,
+    color: "#1e2027",
+    accent: "#4d7894",
+    wallMounted: true,
+  },
+  {
+    type: "album_grid",
+    category: "Wall Decor",
+    label: "Vinyl Album Grid",
+    w: 1.0,
+    h: 1.0,
+    d: 0.03,
+    y: 1.48,
+    color: "#1b1c22",
+    accent: "#e48952",
+    wallMounted: true,
+  },
+  {
+    type: "floating_shelf",
+    category: "Wall Decor",
+    label: "Floating Shelf",
+    w: 0.9,
+    h: 0.22,
+    d: 0.22,
+    y: 1.48,
+    color: "#8f6142",
+    accent: "#345946",
+    wallMounted: true,
+  },
+  {
+    type: "wood_slats",
+    category: "Wall Decor",
+    label: "Acoustic Wood Slats",
+    w: 1.15,
+    h: 2.1,
+    d: 0.04,
+    y: 0.0,
+    color: "#6b4730",
+    accent: "#1f2026",
+    wallMounted: true,
+  },
+  {
+    type: "pegboard",
+    category: "Wall Decor",
+    label: "Wall Pegboard",
+    w: 0.82,
+    h: 0.56,
+    d: 0.04,
+    y: 1.32,
+    color: "#2b2e38",
+    accent: "#d5aa72",
+    wallMounted: true,
+  },
+  {
+    type: "mirror",
+    category: "Wall Decor",
+    label: "Wall Mirror",
+    w: 0.58,
+    h: 1.42,
+    d: 0.03,
+    y: 0.38,
+    color: "#25272e",
+    accent: "#bcc6d4",
+    wallMounted: true,
+  },
+  {
+    type: "curtains",
+    category: "Wall Decor",
+    label: "Curtains",
+    w: 1.75,
+    h: 2.05,
+    d: 0.14,
+    y: 0.16,
+    color: "#d9cfc2",
+    accent: "#2d2f36",
+    wallMounted: true,
+  },
+  {
+    type: "tapestry",
+    category: "Wall Decor",
+    label: "Wall Tapestry",
+    w: 1.4,
+    h: 1.0,
+    d: 0.02,
+    y: 1.2,
+    color: "#3d5364",
+    accent: "#df9b62",
+    wallMounted: true,
+  },
+
+  // Floor, Appliances & Lighting Accents
+  {
+    type: "rug",
+    category: "Floor & Plants",
+    label: "Area Rug",
+    w: 2.2,
+    h: 0.015,
+    d: 2.5,
+    y: 0.0,
+    color: "#8c2b31",
+    accent: "#d8c7a8",
+    wallMounted: false,
+  },
+  {
+    type: "tall_plant",
+    category: "Floor & Plants",
+    label: "Tall Plant",
+    w: 0.45,
+    h: 1.38,
+    d: 0.45,
+    y: 0.0,
+    color: "#3d6b47",
+    accent: "#d9cfc1",
+    wallMounted: false,
+  },
+  {
+    type: "small_plant",
+    category: "Floor & Plants",
+    label: "Potted Plant",
+    w: 0.26,
+    h: 0.44,
+    d: 0.26,
+    y: 0.0,
+    color: "#43774e",
+    accent: "#cf9d78",
+    wallMounted: false,
+  },
+  {
+    type: "floor_lamp",
+    category: "Floor & Plants",
+    label: "Floor Lamp",
+    w: 0.34,
+    h: 1.65,
+    d: 0.34,
+    y: 0.0,
+    color: "#2a2c34",
+    accent: "#f3e6cf",
+    wallMounted: false,
+  },
+  {
+    type: "desk_lamp",
+    category: "Floor & Plants",
+    label: "Accent Lamp",
+    w: 0.14,
+    h: 0.3,
+    d: 0.14,
+    y: 0.77,
+    color: "#eae5de",
+    accent: "#ff639b",
+    wallMounted: false,
+  },
+  {
+    type: "speaker_stand",
+    category: "Floor & Plants",
+    label: "Monitor Speaker",
+    w: 0.3,
+    h: 1.02,
+    d: 0.3,
+    y: 0.0,
+    color: "#25272e",
+    accent: "#c59862",
+    wallMounted: false,
+  },
+  {
+    type: "portable_ac",
+    category: "Floor & Plants",
+    label: "Portable AC",
+    w: 0.4,
+    h: 0.76,
+    d: 0.35,
+    y: 0.0,
+    color: "#15161b",
+    accent: "#2d303a",
+    wallMounted: false,
+  },
+  {
+    type: "air_purifier",
+    category: "Floor & Plants",
+    label: "Air Purifier",
+    w: 0.24,
+    h: 0.42,
+    d: 0.24,
+    y: 0.0,
+    color: "#eceae6",
+    accent: "#4ca6ff",
+    wallMounted: false,
+  },
+  {
+    type: "backpack",
+    category: "Floor & Plants",
+    label: "Backpack",
+    w: 0.34,
+    h: 0.46,
+    d: 0.22,
+    y: 0.0,
+    color: "#1b1d22",
+    accent: "#2d6ea8",
+    wallMounted: false,
+  },
+];
+
+const artCache = new Map();
+
+function finalizeTex(canvas) {
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeCanvasMaterial(key, width, height, drawFn, props, patchMaterial) {
+  if (artCache.has(key)) return artCache.get(key);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  drawFn(canvas.getContext("2d"), width, height);
+  const tex = finalizeTex(canvas);
+  const mat = patchMaterial(
+    new T.MeshStandardMaterial({
+      map: tex,
+      side: T.DoubleSide,
+      ...props,
+    }),
+  );
+  artCache.set(key, mat);
+  return mat;
+}
+
+function makeArtMaterial(accentHex, seedKey, patchMaterial) {
+  return makeCanvasMaterial(
+    `art:${accentHex}:${seedKey}`,
+    256,
+    320,
+    (ctx) => {
+      const variant = Math.abs(
+        seedKey.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7),
+      );
+      if (seedKey.toLowerCase().includes("hk")) {
+        const grad = ctx.createLinearGradient(0, 0, 0, 320);
+        grad.addColorStop(0, "#10212b");
+        grad.addColorStop(0.55, "#234a5d");
+        grad.addColorStop(1, "#0a121a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 320);
+        // Glowing teal wisps & silhouette Knight
+        ctx.fillStyle = "rgba(130, 210, 230, 0.25)";
+        ctx.beginPath();
+        ctx.arc(128, 130, 92, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#182334";
+        ctx.beginPath();
+        ctx.moveTo(86, 320);
+        ctx.lineTo(106, 175);
+        ctx.lineTo(150, 175);
+        ctx.lineTo(174, 320);
+        ctx.fill();
+        // Horns + mask
+        ctx.fillStyle = "#edf2f7";
+        ctx.beginPath();
+        ctx.ellipse(128, 148, 30, 35, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(102, 128);
+        ctx.quadraticCurveTo(82, 74, 108, 62);
+        ctx.lineTo(116, 118);
+        ctx.moveTo(154, 128);
+        ctx.quadraticCurveTo(174, 74, 148, 62);
+        ctx.lineTo(140, 118);
+        ctx.fill();
+        ctx.fillStyle = "#0e1218";
+        ctx.beginPath();
+        ctx.ellipse(117, 152, 6, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(139, 152, 6, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const bg =
+          variant % 3 === 0
+            ? "#151b26"
+            : variant % 3 === 1
+              ? "#f1e8da"
+              : "#242022";
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 256, 320);
+        ctx.fillStyle = accentHex || "#d47a47";
+        if (variant % 2 === 0) {
+          ctx.beginPath();
+          ctx.arc(128, 130, 58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = variant % 3 === 1 ? "#2b303a" : "#efe5d5";
+          ctx.fillRect(46, 206, 164, 54);
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(38, 252);
+          ctx.lineTo(128, 64);
+          ctx.lineTo(218, 252);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#ebe3d5";
+          ctx.beginPath();
+          ctx.arc(165, 96, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    },
+    { roughness: 0.65 },
+    patchMaterial,
+  );
+}
+
+function makeRoadSignMaterial(bgHex, borderHex, patchMaterial) {
+  return makeCanvasMaterial(
+    `roadsign:${bgHex}:${borderHex}`,
+    512,
+    512,
+    (ctx) => {
+      ctx.fillStyle = bgHex || "#ea520c";
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.strokeStyle = borderHex || "#161618";
+      ctx.lineWidth = 14;
+      const pad = 22;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, 512 - pad * 2, 512 - pad * 2, 28);
+      ctx.stroke();
+
+      // Rotated +45deg clockwise matching photo 20261214_173520.jpg
+      ctx.save();
+      ctx.translate(256, 256);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = borderHex || "#161618";
+      ctx.font = "900 72px Arial, Helvetica, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("ROAD", 0, -78);
+      ctx.fillText("WORK", 0, 2);
+      ctx.fillText("AHEAD", 0, 82);
+      ctx.restore();
+    },
+    { roughness: 0.34, metalness: 0.16 },
+    patchMaterial,
+  );
+}
+
+function makePersianRugMaterial(primaryHex, accentHex, patchMaterial) {
+  return makeCanvasMaterial(
+    `persian:${primaryHex}:${accentHex}`,
+    1024,
+    1024,
+    (ctx) => {
+      const bg = primaryHex || "#6a1b20";
+      const cream = accentHex || "#dccab0";
+      const dark = "#241618";
+      const gold = "#9e7c4c";
+
+      // Outer deep burgundy field
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      // Multi-band Persian border
+      const bands = [
+        [24, cream, 36],
+        [68, dark, 10],
+        [92, bg, 32],
+        [136, gold, 12],
+        [162, cream, 26],
+        [194, dark, 6],
+      ];
+      for (const [inset, col, lw] of bands) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.strokeRect(inset, inset, 1024 - inset * 2, 1024 - inset * 2);
+      }
+
+      // Floral border motifs
+      ctx.fillStyle = bg;
+      for (let t = 44; t <= 980; t += 44) {
+        for (const [x, y] of [
+          [t, 24],
+          [t, 1000],
+          [24, t],
+          [1000, t],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(x, y, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = cream;
+      for (let t = 162; t <= 862; t += 38) {
+        for (const [x, y] of [
+          [t, 92],
+          [t, 932],
+          [92, t],
+          [932, t],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(x, y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Ornate corner spandrels
+      for (const [cx, cy] of [
+        [206, 206],
+        [818, 206],
+        [206, 818],
+        [818, 818],
+      ]) {
+        ctx.fillStyle = cream;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = gold;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Clip inner field so spandrels stay cleanly inside inner border
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(200, 200, 624, 624);
+      ctx.clip();
+
+      // Repeating scrolling paisley / vine lattice in center field
+      for (let gx = 240; gx <= 784; gx += 68) {
+        for (let gy = 240; gy <= 784; gy += 68) {
+          ctx.strokeStyle = "rgba(220, 202, 176, 0.35)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 24, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = (gx + gy) % 136 === 0 ? cream : gold;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Central medallion
+      ctx.fillStyle = cream;
+      ctx.beginPath();
+      ctx.ellipse(512, 512, 140, 175, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.ellipse(512, 512, 110, 138, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.ellipse(512, 512, 74, 92, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = gold;
+      ctx.beginPath();
+      ctx.arc(512, 512, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle woven thread grain
+      for (let i = 0; i < 6500; i++) {
+        ctx.fillStyle = i % 2 ? "rgba(255,245,230,0.06)" : "rgba(20,10,10,0.08)";
+        ctx.fillRect(random() * 1024, random() * 1024, 3, 2);
+      }
+    },
+    { roughness: 0.96 },
+    patchMaterial,
+  );
+}
+
+function makePillowPatternMaterial(patchMaterial) {
+  return makeCanvasMaterial(
+    "pillow:chevron",
+    256,
+    256,
+    (ctx) => {
+      ctx.fillStyle = "#eceae6";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "#8f949d";
+      ctx.lineWidth = 3;
+      for (let y = 16; y < 256; y += 32) {
+        for (let x = 16; x < 256; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x - 6, y + 4);
+          ctx.lineTo(x, y - 6);
+          ctx.lineTo(x + 6, y + 4);
+          ctx.stroke();
+        }
+      }
+    },
+    { roughness: 0.9 },
+    patchMaterial,
+  );
+}
+
+function makeScreenMaterial(kind, patchMaterial) {
+  return makeCanvasMaterial(
+    `screen:${kind}`,
+    512,
+    288,
+    (ctx) => {
+      if (kind === "main") {
+        // Bright light-blue/white browser/email UI matching 20261214_173537.jpg
+        ctx.fillStyle = "#cbe1f7";
+        ctx.fillRect(0, 0, 512, 288);
+        ctx.fillStyle = "#edf4fc";
+        ctx.fillRect(88, 36, 404, 240);
+        ctx.fillStyle = "#263b5e";
+        ctx.fillRect(0, 0, 88, 288);
+        ctx.fillStyle = "#4d84d9";
+        ctx.fillRect(0, 0, 512, 28);
+        for (let y = 52; y < 260; y += 22) {
+          ctx.fillStyle = y % 44 === 8 ? "#dce8f7" : "#f7faff";
+          ctx.fillRect(102, y, 376, 16);
+        }
+      } else {
+        // Dark slate dashboard / game UI on left angled monitor
+        ctx.fillStyle = "#162133";
+        ctx.fillRect(0, 0, 512, 288);
+        ctx.fillStyle = "#20334d";
+        ctx.fillRect(14, 18, 120, 252);
+        ctx.fillStyle = "#2b4566";
+        ctx.fillRect(148, 18, 348, 84);
+        ctx.fillStyle = "#3f6ba3";
+        ctx.fillRect(148, 114, 166, 156);
+        ctx.fillStyle = "#263a57";
+        ctx.fillRect(328, 114, 168, 156);
+      }
+    },
+    {
+      roughness: 0.14,
+      emissive: kind === "main" ? 0x6ea6ea : 0x264166,
+      emissiveIntensity: kind === "main" ? 0.55 : 0.42,
+    },
+    patchMaterial,
+  );
+}
+
+function makePcGlassMaterial(patchMaterial) {
+  return makeCanvasMaterial(
+    "pc:nzxt-glass",
+    512,
+    512,
+    (ctx) => {
+      // Dark interior behind tempered glass with white AIO, blue RGB, RTX GPU, & stickers
+      ctx.fillStyle = "#141d34";
+      ctx.fillRect(0, 0, 512, 512);
+      const glow = ctx.createRadialGradient(256, 210, 20, 256, 240, 240);
+      glow.addColorStop(0, "rgba(72, 136, 255, 0.72)");
+      glow.addColorStop(1, "rgba(18, 28, 56, 0.92)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // White motherboard tray / shroud
+      ctx.fillStyle = "#dce3f0";
+      ctx.fillRect(28, 380, 456, 108);
+      // White RTX GPU bar
+      ctx.fillStyle = "#eef2fa";
+      ctx.fillRect(46, 268, 320, 56);
+      ctx.fillStyle = "#283856";
+      ctx.font = "bold 20px Arial";
+      ctx.fillText("GEFORCE RTX", 150, 302);
+      // White AIO pump + glowing blue circle + tubes
+      ctx.strokeStyle = "#f0f4ff";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(190, 155);
+      ctx.bezierCurveTo(260, 80, 320, 110, 340, 210);
+      ctx.stroke();
+      ctx.fillStyle = "#f4f7ff";
+      ctx.beginPath();
+      ctx.arc(170, 165, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#4fa4ff";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // Glowing blue RAM sticks
+      ctx.fillStyle = "#88c8ff";
+      ctx.fillRect(225, 115, 10, 86);
+      ctx.fillRect(243, 115, 10, 86);
+
+      // Cute stickers on glass (ramen, cat, knight)
+      ctx.fillStyle = "#f7d49c";
+      ctx.beginPath();
+      ctx.arc(410, 105, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e07b55";
+      ctx.beginPath();
+      ctx.arc(410, 215, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#eef2f8";
+      ctx.beginPath();
+      ctx.arc(405, 420, 26, 0, Math.PI * 2);
+      ctx.fill();
+    },
+    { roughness: 0.12, metalness: 0.18, emissive: 0x2458d6, emissiveIntensity: 0.45 },
+    patchMaterial,
+  );
+}
+
+function makeChairBackMaterial(patchMaterial) {
+  return makeCanvasMaterial(
+    "chair:secretlab",
+    256,
+    512,
+    (ctx) => {
+      ctx.fillStyle = "#1b1d22";
+      ctx.fillRect(0, 0, 256, 512);
+      // Subtle quilted stitch lines
+      ctx.strokeStyle = "#262830";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, 208, 464);
+      // Gold Secretlab Omega lettering
+      ctx.fillStyle = "#d4a852";
+      ctx.font = "bold 20px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("SECRET", 128, 105);
+      ctx.fillText("LAB", 128, 128);
+      ctx.fillStyle = "#d9d9df";
+      ctx.font = "bold 18px Arial";
+      ctx.fillText("ΩMEGA", 128, 250);
+    },
+    { roughness: 0.65 },
+    patchMaterial,
+  );
+}
+
+function makeVinylCoverMaterial(index, accentHex, patchMaterial) {
+  return makeCanvasMaterial(
+    `vinyl:${index}:${accentHex}`,
+    128,
+    128,
+    (ctx) => {
+      const palette = [
+        accentHex || "#d97748",
+        "#3a607a",
+        "#c9a255",
+        "#6e4b7e",
+        "#3d735c",
+        "#b84c56",
+        "#475368",
+        "#c86d44",
+        "#2c726d",
+      ];
+      const bg = palette[index % palette.length];
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = index % 2 === 0 ? "#f2eadc" : "#1b1d24";
+      ctx.beginPath();
+      ctx.arc(64, 64, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = bg;
+      ctx.fillRect(14, 14, 100, 12);
+    },
+    { roughness: 0.65 },
+    patchMaterial,
+  );
+}
+
+function hexInt(hex) {
+  return parseInt((hex || "#ffffff").replace("#", ""), 16) || 0xffffff;
+}
+
+function addMesh(parent, geom, material, x = 0, y = 0, z = 0) {
+  const g = material.map ? mapped(geom, material) : geom;
+  const m = new T.Mesh(g, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function box(parent, x, y, z, w, h, d, material, bevel = 0) {
+  const g = bevel
+    ? new RoundedBoxGeometry(
+        Math.max(0.005, w),
+        Math.max(0.005, h),
+        Math.max(0.005, d),
+        2,
+        Math.min(bevel, w * 0.3, h * 0.3, d * 0.3),
+      )
+    : new T.BoxGeometry(
+        Math.max(0.005, w),
+        Math.max(0.005, h),
+        Math.max(0.005, d),
+      );
+  return addMesh(parent, g, material, x, y, z);
+}
+
+function cyl(parent, x, y, z, rTop, rBot, h, material, segs = 24) {
+  const g = new T.CylinderGeometry(rTop, rBot, Math.max(0.005, h), segs);
+  return addMesh(parent, g, material, x, y, z);
+}
+
+function pushSnapQuad(snapTriangles, p0, p1, p2, p3, normalArr, kind) {
+  const normal = new T.Vector3(...normalArr).normalize();
+  const a = new T.Vector3(...p0);
+  const b = new T.Vector3(...p1);
+  const c = new T.Vector3(...p2);
+  const d = new T.Vector3(...p3);
+  snapTriangles.push({ a, b, c, normal, kind });
+  snapTriangles.push({ a, b: c, c: d, normal, kind });
+}
+
+export function buildScannedRoomShell(scan, config, surface, day, patchMaterial) {
+  const group = new T.Group();
+  const snapTriangles = [];
+  const { room } = config;
+  const H = scan.meta.ceilingHeight || 2.427;
+
+  const mat = (c, kind) => patchMaterial(surface(hexInt(c), kind));
+  const floorMat = mat(room.floorColor || "#c89e71", "floor");
+  const baseWallMat = mat(room.wallColor || "#ece4d8", "wall");
+  const accentWallMat = mat(
+    room.accentWallColor || room.wallColor || "#ece4d8",
+    "wall",
+  );
+  const baseboardMat = mat(room.baseboardColor || "#9b6a3f", "wood");
+  const doorWoodMat = mat("#a8713e", "wood");
+  const windowTrimMat = mat("#ede9e0", "wall");
+  const brassMat = patchMaterial(surface(0xcda675, "metal"));
+  const whiteMetal = patchMaterial(surface(0xeaecef, "metal"));
+  const acBaffleMat = mat("#16181e", "metal");
+
+  const accentMap = {
+    bed_wall: "Wall0",
+    desk_wall: "Wall2",
+    window_wall: "Wall8",
+    closet_wall: "Wall9",
+  };
+  const accentKey = accentMap[room.accentWall];
+
+  const makeScanMesh = (meshData, material, cast = true, rotateUv = false) => {
+    let g = new T.BufferGeometry();
+    g.setAttribute(
+      "position",
+      new T.Float32BufferAttribute(meshData.vertices.flat(), 3),
+    );
+    g.setIndex(meshData.indices);
+    g.computeVertexNormals();
+    if (material.map) {
+      g = mapped(g, material);
+      if (rotateUv && g.attributes.uv) {
+        const uv = g.attributes.uv;
+        for (let i = 0; i < uv.count; i++) {
+          const u = uv.getX(i);
+          uv.setX(i, uv.getY(i));
+          uv.setY(i, u);
+        }
+        uv.needsUpdate = true;
+      }
+    }
+    const m = new T.Mesh(g, material);
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  };
+
+  for (const [name, data] of Object.entries(scan.meshes)) {
+    if (name.startsWith("Wall")) {
+      const m = name === accentKey ? accentWallMat : baseWallMat;
+      makeScanMesh(data, m, true);
+    }
+  }
+
+  // Floor0 with planks oriented front-to-back along Z
+  if (scan.meshes.Floor0) {
+    makeScanMesh(scan.meshes.Floor0, floorMat, false, true);
+  }
+
+  // Door0 (45-degree entry door) + casing + brushed nickel knob on left (desk-side) edge
+  if (scan.meshes.Door0) {
+    makeScanMesh(scan.meshes.Door0, doorWoodMat, true);
+    const knob = new T.Mesh(new T.SphereGeometry(0.032, 14, 12), brassMat);
+    knob.position.set(-1.86, 0.97, -0.82);
+    knob.castShadow = true;
+    group.add(knob);
+  }
+
+  // Wall switches, intercom, and duplex outlets from photos
+  box(group, -1.72, 1.15, -0.5, 0.08, 0.12, 0.015, windowTrimMat).rotation.y = 1.03;
+  box(group, -1.71, 1.98, -0.05, 0.018, 0.14, 0.09, mat("#e2d8be", "wall"));
+  box(group, -0.85, 0.36, -1.385, 0.075, 0.11, 0.012, windowTrimMat);
+  box(group, 1.685, 0.36, -1.18, 0.012, 0.11, 0.075, windowTrimMat);
+
+  // Window0 on Wall8 (X = 1.70..1.78, Y = 0.56..2.03, Z = -0.69..1.01)
+  if (scan.meshes.Window0) {
+    const win = scan.meshes.Window0;
+    const cx = (win.min[0] + win.max[0]) / 2;
+    const cy = (win.min[1] + win.max[1]) / 2;
+    const cz = (win.min[2] + win.max[2]) / 2;
+    const wZ = win.max[2] - win.min[2];
+    const wH = win.max[1] - win.min[1];
+
+    const glass = box(group, cx + 0.02, cy, cz, 0.016, wH - 0.06, wZ - 0.06, day.glass);
+    glass.castShadow = false;
+    glass.receiveShadow = false;
+
+    for (const sz of [-1, 1]) {
+      box(group, cx, cy, cz + (sz * wZ) / 2, 0.1, wH, 0.045, windowTrimMat);
+    }
+    box(group, cx, win.max[1], cz, 0.1, 0.045, wZ + 0.06, windowTrimMat);
+    box(group, cx - 0.04, win.min[1] + 0.015, cz, 0.22, 0.032, wZ + 0.1, windowTrimMat);
+    box(group, cx, cy, cz, 0.06, wH - 0.04, 0.055, windowTrimMat);
+    box(group, cx, cy + 0.02, cz, 0.05, 0.035, wZ - 0.04, windowTrimMat);
+    box(group, cx, win.min[1] + wH * 0.74, cz, 0.03, 0.022, wZ - 0.04, windowTrimMat);
+    for (const mz of [cz - wZ * 0.25, cz + wZ * 0.25]) {
+      box(group, cx, win.min[1] + wH * 0.74, mz, 0.03, wH * 0.48, 0.022, windowTrimMat);
+    }
+    // Gathered blinds valance + hanging tilt wand
+    box(group, cx - 0.05, win.max[1] - 0.02, cz, 0.065, 0.06, wZ + 0.04, windowTrimMat);
+    cyl(group, cx - 0.07, win.max[1] - 0.34, win.min[2] + 0.06, 0.004, 0.004, 0.56, windowTrimMat, 8);
+
+    // Black AC window baffle in lower-left sash + green plush turtle on windowsill
+    box(group, cx - 0.01, win.min[1] + 0.27, -0.26, 0.025, 0.48, 0.78, acBaffleMat);
+    const turtleMat = mat("#5b8d4e", "fabric");
+    const turtleShell = new T.Mesh(new T.SphereGeometry(0.065, 14, 10), turtleMat);
+    turtleShell.scale.set(1.1, 0.65, 1.35);
+    turtleShell.position.set(cx - 0.08, win.min[1] + 0.065, -0.45);
+    group.add(turtleShell);
+    const turtleHead = new T.Mesh(new T.SphereGeometry(0.034, 12, 10), mat("#7db06a", "fabric"));
+    turtleHead.position.set(cx - 0.08, win.min[1] + 0.08, -0.35);
+    group.add(turtleHead);
+  }
+
+  // Closet interior + bifold doors at Wall9 cutout (X = -0.52..1.05, Z = -1.39, Y = 0..2.02)
+  const cX0 = -0.52,
+    cX1 = 1.05,
+    cZ = -1.42,
+    cH = 2.02;
+  const cW = cX1 - cX0;
+  box(group, 0.26, 1.74, -1.84, 2.75, 0.02, 0.42, whiteMetal);
+  cyl(group, 0.26, 1.66, -1.82, 0.014, 0.014, 2.7, brassMat).rotation.z = Math.PI / 2;
+
+  const shirtCols = ["#3d4f68", "#5f646e", "#365c4e", "#6d504a", "#d8d4cc", "#3e5878"];
+  for (let i = 0; i < 4; i++) {
+    box(group, -0.46 + i * 0.085, 1.32, -1.82, 0.04, 0.62, 0.34, mat(shirtCols[i], "fabric"), 0.01);
+  }
+  for (let i = 0; i < 6; i++) {
+    box(group, 0.66 + i * 0.075, 1.32, -1.82, 0.04, 0.62, 0.34, mat(shirtCols[(i + 2) % 6], "fabric"), 0.01);
+  }
+
+  // Shelf stacks + Snorlax plushie + laundry hamper + spare pillow/duffel inside closet
+  box(group, 0.16, 1.84, -1.84, 0.26, 0.18, 0.32, mat("#d8d4cc", "fabric"), 0.02);
+  box(group, 0.68, 1.86, -1.84, 0.32, 0.22, 0.32, mat("#2e3746", "fabric"), 0.02);
+  const plush = new T.Mesh(new T.SphereGeometry(0.085, 14, 12), mat("#3f7eb3", "knit"));
+  plush.position.set(-0.24, 1.84, -1.8);
+  group.add(plush);
+  // White hamper on left floor
+  box(group, -0.3, 0.26, -1.78, 0.36, 0.52, 0.32, mat("#deddd8", "wall"), 0.02);
+  box(group, -0.3, 0.53, -1.78, 0.32, 0.1, 0.28, mat("#5e6446", "fabric"), 0.02);
+  // Duffel bag + pillow on right floor
+  box(group, 0.84, 0.12, -1.78, 0.44, 0.22, 0.3, mat("#87242c", "fabric"), 0.04);
+  box(group, 0.84, 0.3, -1.78, 0.46, 0.13, 0.34, mat("#ece9e2", "fabric"), 0.04);
+
+  box(group, cX0, cH / 2, cZ + 0.02, 0.04, cH, 0.16, doorWoodMat);
+  box(group, cX1, cH / 2, cZ + 0.02, 0.04, cH, 0.16, doorWoodMat);
+  box(group, (cX0 + cX1) / 2, cH, cZ + 0.02, cW + 0.08, 0.04, 0.16, doorWoodMat);
+
+  if (room.closetOpen !== false) {
+    for (const [sideX, dir] of [
+      [cX0 + 0.05, 1],
+      [cX1 - 0.05, -1],
+    ]) {
+      box(group, sideX, cH / 2, cZ + 0.14, 0.04, cH - 0.03, 0.34, doorWoodMat, 0.005);
+      box(group, sideX + dir * 0.045, cH / 2, cZ + 0.14, 0.04, cH - 0.03, 0.34, doorWoodMat, 0.005);
+    }
+    // Quilted dark puffer jacket hanging over the right bifold door
+    const jacketMat = mat("#2c3038", "knit");
+    box(group, cX1 - 0.04, 1.54, cZ + 0.2, 0.24, 0.62, 0.42, jacketMat, 0.05);
+    const hood = new T.Mesh(new T.SphereGeometry(0.12, 12, 10), jacketMat);
+    hood.position.set(cX1 - 0.04, 1.94, cZ + 0.16);
+    group.add(hood);
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const pw = cW / 4 - 0.01;
+      const px = cX0 + (i + 0.5) * (cW / 4);
+      box(group, px, cH / 2, cZ + 0.01, pw, cH - 0.03, 0.035, doorWoodMat, 0.005);
+    }
+  }
+
+  // FIXED: Warm oak baseboards along interior wall bottoms (4-element tuples!)
+  const bH = 0.095,
+    bT = 0.02;
+  const baseboards = [
+    [-0.015, 1.86, 3.41, bT], // Wall0 (Bed/Sign wall)
+    [-1.705, 0.74, bT, 2.24], // Wall2 (Desk wall)
+    [1.68, 0.24, bT, 3.24], // Wall8 (Window wall)
+    [-0.84, -1.38, 0.62, bT], // Wall9 left
+    [1.37, -1.38, 0.64, bT], // Wall9 right
+    [0.27, -2.065, 2.82, bT], // Wall1 closet back
+    [-1.135, -1.73, bT, 0.68], // Wall5 closet left
+    [1.68, -1.73, bT, 0.68], // Wall7 closet right
+  ];
+  for (const [bx, bz, bw, bd] of baseboards) {
+    box(group, bx, bH / 2, bz, bw, bH, bd, baseboardMat, 0.003);
+  }
+
+  // Ceiling + 4-blade ceiling fan with 4 frosted tulip lights
+  const ceiling = new T.Group();
+  const ceilMain = box(ceiling, -0.02, H + 0.03, 0.26, 3.64, 0.06, 3.44, baseWallMat);
+  ceilMain.castShadow = false;
+  const ceilCloset = box(ceiling, 0.26, H + 0.03, -1.76, 3.08, 0.06, 0.88, baseWallMat);
+  ceilCloset.castShadow = false;
+
+  const fanX = -0.05,
+    fanZ = 0.25;
+  cyl(ceiling, fanX, H - 0.03, fanZ, 0.09, 0.1, 0.05, brassMat, 20);
+  cyl(ceiling, fanX, H - 0.1, fanZ, 0.02, 0.02, 0.12, brassMat, 12);
+  cyl(ceiling, fanX, H - 0.18, fanZ, 0.12, 0.11, 0.07, whiteMetal, 20);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + 0.4;
+    const blade = box(
+      ceiling,
+      fanX + Math.cos(a) * 0.34,
+      H - 0.17,
+      fanZ + Math.sin(a) * 0.34,
+      0.46,
+      0.012,
+      0.13,
+      doorWoodMat,
+      0.003,
+    );
+    blade.rotation.y = -a;
+  }
+  const bulbMat = patchMaterial(
+    new T.MeshStandardMaterial({
+      color: 0xfff4e0,
+      emissive: 0xffd7a3,
+      emissiveIntensity: 0.25,
+      roughness: 0.35,
+    }),
+  );
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + 0.78;
+    const gx = fanX + Math.cos(a) * 0.14;
+    const gz = fanZ + Math.sin(a) * 0.14;
+    cyl(ceiling, gx, H - 0.26, gz, 0.04, 0.065, 0.09, bulbMat, 14);
+  }
+  // Pull chains
+  cyl(ceiling, fanX - 0.03, H - 0.36, fanZ + 0.02, 0.003, 0.003, 0.26, brassMat, 6);
+  cyl(ceiling, fanX + 0.03, H - 0.34, fanZ - 0.02, 0.003, 0.003, 0.22, brassMat, 6);
+  group.add(ceiling);
+
+  // Snap triangles for 3D LED strip drawing & handle dragging
+  pushSnapQuad(snapTriangles, [-1.72, 0, 1.87], [1.69, 0, 1.87], [1.69, H, 1.87], [-1.72, H, 1.87], [0, 0, -1], "wall");
+  pushSnapQuad(snapTriangles, [-1.72, 0, -0.38], [-1.72, 0, 1.87], [-1.72, H, 1.87], [-1.72, H, -0.38], [1, 0, 0], "wall");
+  pushSnapQuad(snapTriangles, [1.69, 0, 1.87], [1.69, 0, -1.39], [1.69, H, -1.39], [1.69, H, 1.87], [-1, 0, 0], "wall");
+  pushSnapQuad(snapTriangles, [-1.15, 0, -1.39], [-0.52, 0, -1.39], [-0.52, H, -1.39], [-1.15, H, -1.39], [0, 0, 1], "wall");
+  pushSnapQuad(snapTriangles, [1.05, 0, -1.39], [1.69, 0, -1.39], [1.69, H, -1.39], [1.05, H, -1.39], [0, 0, 1], "wall");
+  pushSnapQuad(snapTriangles, [-0.52, cH, -1.39], [1.05, cH, -1.39], [1.05, H, -1.39], [-0.52, H, -1.39], [0, 0, 1], "wall");
+  pushSnapQuad(snapTriangles, [-1.15, 0, -2.08], [1.69, 0, -2.08], [1.69, H, -2.08], [-1.15, H, -2.08], [0, 0, 1], "wall");
+  const doorNormal = new T.Vector3(1.01, 0, 0.57).normalize();
+  pushSnapQuad(snapTriangles, [-1.9, 0, -0.64], [-1.3, 0, -1.55], [-1.3, H, -1.55], [-1.9, H, -0.64], [doorNormal.x, 0, doorNormal.z], "wall");
+  pushSnapQuad(snapTriangles, [-1.84, H, -2.18], [1.8, H, -2.18], [1.8, H, 1.96], [-1.84, H, 1.96], [0, -1, 0], "ceiling");
+  pushSnapQuad(snapTriangles, [-1.84, 0, 1.96], [1.8, 0, 1.96], [1.8, 0, -2.18], [-1.84, 0, -2.18], [0, 1, 0], "floor");
+
+  const snapLines = [
+    [-1.69, 1.84],
+    [1.66, 1.84],
+    [1.66, -1.36],
+    [-1.69, -0.38],
+    [-1.12, -1.36],
+  ];
+
+  return { group, ceiling, bulbMat, snapTriangles, snapLines };
+}
+
+export function buildRoomShell(config, surface, day, patchMaterial) {
+  const group = new T.Group();
+  const snapTriangles = [];
+  const { room } = config;
+  const W = Math.max(1.8, Number(room.width) || 3.41);
+  const D = Math.max(1.8, Number(room.depth) || 3.26);
+  const H = Math.max(2.0, Number(room.height) || 2.43);
+  const T_WALL = 0.09;
+
+  const mat = (c, kind) => patchMaterial(surface(hexInt(c), kind));
+  const floorMat = mat(room.floorColor || "#c89e71", "floor");
+  const trimMat = mat(room.baseboardColor || "#9b6a3f", "wood");
+  const ceilingMat = mat(room.wallColor || "#ece4d8", "wall");
+
+  box(group, 0, -0.025, 0, W + T_WALL * 2, 0.05, D + T_WALL * 2, floorMat);
+  const ceiling = box(group, 0, H + 0.03, 0, W + T_WALL * 2, 0.06, D + T_WALL * 2, ceilingMat);
+  ceiling.castShadow = false;
+
+  const wallDefs = [
+    { span: W, axis: "x", fixed: -D / 2 - T_WALL / 2, sign: 1 },
+    { span: W, axis: "x", fixed: D / 2 + T_WALL / 2, sign: -1 },
+    { span: D, axis: "z", fixed: -W / 2 - T_WALL / 2, sign: 1 },
+    { span: D, axis: "z", fixed: W / 2 + T_WALL / 2, sign: -1 },
+  ];
+  for (const wdef of wallDefs) {
+    const wallMat = mat(room.wallColor || "#ece4d8", "wall");
+    if (wdef.axis === "x") {
+      box(group, 0, H / 2, wdef.fixed, wdef.span, H, T_WALL, wallMat);
+      box(group, 0, 0.05, wdef.fixed + wdef.sign * (T_WALL / 2 + 0.01), wdef.span, 0.1, 0.02, trimMat);
+    } else {
+      box(group, wdef.fixed, H / 2, 0, T_WALL, H, wdef.span, wallMat);
+      box(group, wdef.fixed + wdef.sign * (T_WALL / 2 + 0.01), 0.05, 0, 0.02, 0.1, wdef.span, trimMat);
+    }
+  }
+  void day;
+  pushSnapQuad(snapTriangles, [-W / 2, H, -D / 2], [W / 2, H, -D / 2], [W / 2, H, D / 2], [-W / 2, H, D / 2], [0, -1, 0], "ceiling");
+  pushSnapQuad(snapTriangles, [-W / 2, 0, D / 2], [W / 2, 0, D / 2], [W / 2, 0, -D / 2], [-W / 2, 0, -D / 2], [0, 1, 0], "floor");
+
+  return { group, ceiling, bulbMat: null, snapTriangles, snapLines: [] };
+}
+
+export function buildItemMesh(item, surface, patchMaterial) {
+  const g = new T.Group();
+  g.userData.itemId = item.id;
+  const w = Math.max(0.04, Number(item.w) || 0.5);
+  const h = Math.max(0.015, Number(item.h) || 0.5);
+  const d = Math.max(0.02, Number(item.d) || 0.5);
+
+  const m = (hex, kind) => patchMaterial(surface(hexInt(hex), kind));
+  const primary = item.color || "#7c5840";
+  const accent = item.accent || "#d9cfc2";
+  const blackMetal = patchMaterial(surface(0x1f2127, "metal"));
+  const brass = patchMaterial(surface(0xcda675, "metal"));
+  const whiteLinen = m("#ede6da", "fabric");
+  const lamps = [];
+
+  if (item.type === "bed") {
+    const frameMetal = m(accent, "metal");
+    const woodSlats = m("#a87544", "wood");
+    const duvet = m(primary, "fabric");
+    const frameH = Math.min(0.28, h * 0.3);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        box(g, sx * (w / 2 - 0.025), frameH * 0.45, sz * (d / 2 - 0.025), 0.04, frameH * 0.9, 0.04, frameMetal);
+      }
+    }
+    box(g, 0, frameH, 0, w, 0.05, d, frameMetal, 0.008);
+    // Black steel headboard frame with 5 warm wood horizontal slats
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w / 2 - 0.022), h * 0.5, -d / 2 + 0.022, 0.038, h, 0.038, frameMetal);
+    }
+    box(g, 0, h - 0.02, -d / 2 + 0.022, w, 0.038, 0.038, frameMetal);
+    for (let s = 0; s < 5; s++) {
+      box(g, 0, h * (0.43 + s * 0.115), -d / 2 + 0.022, w - 0.07, 0.052, 0.024, woodSlats, 0.004);
+    }
+    // Mattress + patterned white pillow
+    const matH = 0.21;
+    const matY = frameH + 0.025 + matH / 2;
+    box(g, 0, matY, 0.02, w - 0.05, matH, d - 0.08, whiteLinen, 0.035);
+    const pillowMat = makePillowPatternMaterial(patchMaterial);
+    box(g, 0, matY + matH * 0.62, -d / 2 + 0.24, w * 0.62, 0.12, 0.36, pillowMat, 0.05);
+
+    // Sculpted puffy crimson comforter overhanging exposed +X side and foot (+Z)
+    box(g, 0.03, matY + 0.03, d * 0.12, w + 0.04, matH + 0.035, d * 0.74, duvet, 0.055);
+    box(g, w * 0.48, matY - 0.04, d * 0.14, 0.1, 0.24, d * 0.7, duvet, 0.04);
+    box(g, 0.02, matY - 0.04, d * 0.49, w + 0.02, 0.22, 0.1, duvet, 0.04);
+
+    // Umbreon plushie lounging on the bed
+    const umbDark = m("#25272e", "knit");
+    const umbGold = m("#e4b938", "knit");
+    const umbBody = addMesh(g, new T.SphereGeometry(0.11, 14, 12), umbDark, -0.14, matY + 0.2, -d * 0.16);
+    umbBody.scale.set(0.85, 0.72, 1.3);
+    addMesh(g, new T.SphereGeometry(0.08, 12, 10), umbDark, -0.14, matY + 0.26, -d * 0.28);
+    for (const sx of [-1, 1]) {
+      const ear = cyl(g, -0.14 + sx * 0.06, matY + 0.36, -d * 0.28, 0.012, 0.022, 0.15, umbDark, 10);
+      ear.rotation.z = -sx * 0.35;
+      cyl(g, -0.14 + sx * 0.07, matY + 0.38, -d * 0.28, 0.015, 0.015, 0.03, umbGold, 10).rotation.z = -sx * 0.35;
+    }
+    const tail = cyl(g, -0.22, matY + 0.24, -d * 0.04, 0.016, 0.024, 0.16, umbGold, 10);
+    tail.rotation.x = 0.8;
+    tail.rotation.z = 0.5;
+  } else if (item.type === "desk") {
+    const topMat = m(primary, "wood");
+    const screenMain = makeScreenMaterial("main", patchMaterial);
+    const screenSide = makeScreenMaterial("side", patchMaterial);
+    const pcGlass = makePcGlassMaterial(patchMaterial);
+    const padMat = m("#191b22", "fabric");
+    const whiteCase = m("#eff2f7", "metal");
+    const blueMesh = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: 0x3b76ff,
+        emissive: 0x2658ff,
+        emissiveIntensity: 1.05,
+        roughness: 0.35,
+      }),
+    );
+    const kbGlow = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: 0xf4f6fb,
+        emissive: 0x628dff,
+        emissiveIntensity: 0.65,
+        roughness: 0.4,
+      }),
+    );
+
+    const topY = h - 0.022;
+    box(g, 0, topY, 0, w, 0.042, d, topMat, 0.008);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        box(g, sx * (w / 2 - 0.07), (topY - 0.02) / 2, sz * (d / 2 - 0.07), 0.055, topY - 0.02, 0.055, topMat);
+      }
+      box(g, sx * (w / 2 - 0.07), 0.18, 0, 0.045, 0.045, d - 0.14, topMat);
+    }
+    // Apron & center drawer pull
+    box(g, 0, topY - 0.065, 0, w - 0.16, 0.085, d - 0.12, topMat);
+    box(g, -0.05, topY - 0.065, d / 2 - 0.048, 0.14, 0.015, 0.02, blackMetal);
+
+    // Desk mat, backlit white keyboard + wrist rest, white mouse, wireless pad, Rubik's cube
+    box(g, -0.1, topY + 0.022, 0.09, Math.min(w * 0.56, 0.78), 0.006, Math.min(d * 0.52, 0.35), padMat);
+    box(g, -0.18, topY + 0.032, 0.08, 0.34, 0.016, 0.12, kbGlow, 0.004);
+    box(g, -0.18, topY + 0.028, 0.175, 0.34, 0.011, 0.07, whiteCase, 0.004);
+    box(g, 0.11, topY + 0.032, 0.1, 0.055, 0.022, 0.095, whiteCase, 0.008);
+    box(g, -0.44, topY + 0.028, 0.22, 0.09, 0.014, 0.14, m("#3c4048", "metal"), 0.006);
+    box(g, -0.44, topY + 0.042, 0.06, 0.04, 0.04, 0.04, m("#36b55a", "metal"), 0.003);
+
+    // 3 miniature F1 cars on left edge
+    for (const [idx, col] of [
+      [0, "#1c2848"],
+      [1, "#c82626"],
+      [2, "#e86e1c"],
+    ]) {
+      box(g, -w / 2 + 0.1, topY + 0.034, -0.14 + idx * 0.1, 0.13, 0.022, 0.048, m(col, "metal"), 0.005);
+    }
+
+    // Dual monitor arm + main curved monitor (webcam on top) + angled left monitor
+    box(g, -0.25, topY + 0.18, -d * 0.34, 0.038, 0.34, 0.038, blackMetal);
+    const monW = Math.min(w * 0.42, 0.58);
+    box(g, -0.08, topY + 0.35, -d * 0.17, monW, 0.33, 0.024, blackMetal, 0.005);
+    box(g, -0.08, topY + 0.35, -d * 0.155, monW - 0.024, 0.305, 0.008, screenMain);
+    box(g, -0.08, topY + 0.525, -d * 0.165, 0.065, 0.022, 0.035, blackMetal, 0.005); // webcam
+
+    const leftMon = new T.Group();
+    leftMon.position.set(-0.08 - monW * 0.88, topY + 0.35, -d * 0.01);
+    leftMon.rotation.y = 0.62;
+    box(leftMon, 0, 0, 0, monW * 0.88, 0.32, 0.024, blackMetal, 0.005);
+    box(leftMon, 0, 0, 0.015, monW * 0.88 - 0.024, 0.295, 0.008, screenSide);
+    g.add(leftMon);
+
+    // White NZXT-style RGB PC tower on right (+X) + shark-fin Wi-Fi antenna
+    const pcX = w / 2 - 0.16;
+    const pcZ = -0.02;
+    box(g, pcX, topY + 0.225, pcZ, 0.22, 0.41, 0.42, whiteCase, 0.008);
+    box(g, pcX - 0.112, topY + 0.225, pcZ, 0.008, 0.36, 0.36, pcGlass);
+    box(g, pcX, topY + 0.225, pcZ + 0.212, 0.18, 0.35, 0.008, blueMesh);
+    const ant = box(g, pcX - 0.04, topY + 0.46, pcZ - 0.14, 0.012, 0.1, 0.045, blackMetal);
+    ant.rotation.x = -0.35;
+  } else if (item.type === "chair") {
+    const seatMat = m(primary, "velvet");
+    const backLogoMat = makeChairBackMaterial(patchMaterial);
+    cyl(g, 0, 0.06, 0, 0.03, 0.035, 0.08, blackMetal);
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      const leg = box(g, Math.sin(a) * 0.15, 0.04, Math.cos(a) * 0.15, 0.034, 0.028, 0.3, blackMetal, 0.008);
+      leg.rotation.y = a;
+    }
+    cyl(g, 0, 0.27, 0, 0.025, 0.025, 0.38, blackMetal);
+    const seatY = h * 0.4;
+    box(g, 0, seatY, 0.03, w * 0.84, 0.09, d * 0.82, seatMat, 0.03);
+    // Side thigh bolsters
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w * 0.37), seatY + 0.04, 0.04, 0.08, 0.09, d * 0.72, seatMat, 0.025);
+    }
+    // Tall racing backrest + Secretlab Omega back panel
+    box(g, 0, seatY + h * 0.33, -d * 0.29, w * 0.68, h * 0.62, 0.085, seatMat, 0.04);
+    box(g, 0, seatY + h * 0.33, -d * 0.336, w * 0.56, h * 0.54, 0.008, backLogoMat);
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w * 0.31), seatY + h * 0.3, -d * 0.24, 0.08, h * 0.5, 0.1, seatMat, 0.03);
+      box(g, sx * (w * 0.44), seatY + 0.16, 0.02, 0.075, 0.03, d * 0.46, blackMetal, 0.01);
+      box(g, sx * (w * 0.44), seatY + 0.08, 0.02, 0.035, 0.16, 0.035, blackMetal);
+    }
+  } else if (item.type === "nightstand") {
+    const wood = m(primary, "wood");
+    const trim = m(accent, "wood");
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        cyl(g, sx * (w / 2 - 0.035), h / 2, sz * (d / 2 - 0.035), 0.021, 0.016, h - 0.02, trim, 12);
+      }
+    }
+    box(g, 0, h - 0.015, 0, w, 0.028, d, wood, 0.006);
+    box(g, 0, h * 0.72, 0, w - 0.04, h * 0.36, d - 0.04, wood, 0.01);
+    box(g, 0, h * 0.72, d / 2 - 0.01, w - 0.09, h * 0.26, 0.018, wood, 0.004);
+    const knob = new T.Mesh(new T.SphereGeometry(0.014, 10, 8), trim);
+    knob.position.set(0, h * 0.72, d / 2 + 0.008);
+    g.add(knob);
+    box(g, 0, h * 0.22, 0, w - 0.05, 0.024, d - 0.05, wood, 0.005);
+    // Folded fuzzy taupe blanket on lower shelf
+    box(g, 0, h * 0.29, 0, w * 0.68, 0.11, d * 0.65, m("#6b5c52", "knit"), 0.03);
+    // Amber Nalgene bottle + Kleenex tissue box on top
+    const bottleMat = patchMaterial(new T.MeshStandardMaterial({ color: 0xe69518, roughness: 0.2, transparent: true, opacity: 0.88 }));
+    cyl(g, w * 0.26, h + 0.08, -d * 0.16, 0.038, 0.038, 0.16, bottleMat, 14);
+    cyl(g, w * 0.26, h + 0.17, -d * 0.16, 0.026, 0.026, 0.028, m("#98326a", "metal"), 12);
+    box(g, -w * 0.22, h + 0.06, -d * 0.05, 0.11, 0.12, 0.11, m("#efe0a4", "wall"), 0.006);
+    box(g, -w * 0.22, h + 0.135, -d * 0.05, 0.05, 0.045, 0.012, whiteLinen, 0.004);
+  } else if (item.type === "road_sign") {
+    const signMat = makeRoadSignMaterial(primary, accent, patchMaterial);
+    const signMesh = box(g, 0, h / 2, 0, w, h, d, signMat, 0.025);
+    if ((Number(item.y) || 0) < 0.06) {
+      signMesh.rotation.x = -0.11;
+    }
+  } else if (item.type === "portable_ac") {
+    const bodyMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(primary),
+        roughness: 0.16,
+        metalness: 0.18,
+      }),
+    );
+    const ventMat = m(accent, "metal");
+    box(g, 0, h / 2, 0, w, h, d, bodyMat, 0.045);
+    box(g, 0, h * 0.86, d / 2 - 0.03, w * 0.78, 0.055, 0.08, ventMat, 0.01);
+    box(g, 0, h * 0.3, -d / 2 - 0.005, w * 0.72, h * 0.42, 0.015, ventMat);
+    // Tiny pink sticky note on front
+    box(g, -w * 0.12, h * 0.64, d / 2 + 0.004, 0.065, 0.065, 0.004, m("#f2a8b8", "wall"));
+    // Exhaust hose heading toward window
+    const hose = cyl(g, -0.02, h * 0.34, -d * 0.78, 0.065, 0.065, 0.36, m("#d8d6d0", "wall"), 16);
+    hose.rotation.x = Math.PI / 2;
+  } else if (item.type === "air_purifier") {
+    const bodyMat = m(primary, "wall");
+    const ringMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        emissive: hexInt(accent),
+        emissiveIntensity: 0.75,
+        roughness: 0.3,
+      }),
+    );
+    cyl(g, 0, h / 2, 0, w * 0.48, w * 0.48, h, bodyMat, 28);
+    cyl(g, 0, h + 0.003, 0, w * 0.3, w * 0.3, 0.008, ringMat, 24);
+  } else if (item.type === "backpack") {
+    const bagMat = m(primary, "fabric");
+    const bottleMat = m(accent, "metal");
+    box(g, 0, h * 0.46, 0, w, h * 0.88, d * 0.82, bagMat, 0.055);
+    box(g, 0, h * 0.32, d * 0.38, w * 0.82, h * 0.48, d * 0.22, bagMat, 0.035);
+    box(g, 0, h * 0.94, -d * 0.12, 0.1, 0.06, 0.03, bagMat, 0.01);
+    cyl(g, w * 0.54, h * 0.34, 0, 0.036, 0.036, 0.22, bottleMat, 14);
+  } else if (item.type === "dresser") {
+    const wood = m(primary, "wood");
+    const pullMat = m(accent, "metal");
+    box(g, 0, h * 0.51, 0, w, h * 0.86, d, wood, 0.016);
+    box(g, 0, h - 0.02, 0, w + 0.03, 0.035, d + 0.03, wood, 0.008);
+    box(g, 0, h * 0.04, 0, w - 0.04, 0.08, d - 0.04, wood);
+    for (let row = 0; row < 5; row++) {
+      const y = h * (0.17 + row * 0.17);
+      box(g, 0, y, d / 2 + 0.008, w - 0.08, h * 0.13, 0.016, wood, 0.004);
+      box(g, 0, y, d / 2 + 0.022, 0.11, 0.012, 0.02, pullMat);
+    }
+    // Small pill bottles & mini plant on top
+    cyl(g, -w * 0.25, h + 0.04, 0.06, 0.02, 0.02, 0.08, m("#d88432", "metal"), 10);
+    cyl(g, -w * 0.12, h + 0.035, 0.08, 0.022, 0.022, 0.07, m("#eceae6", "wall"), 10);
+  } else if (item.type === "bookshelf") {
+    const shelfMat = m(primary, "wood");
+    const frameMat = m(accent, "metal");
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        box(g, sx * (w / 2 - 0.02), h / 2, sz * (d / 2 - 0.02), 0.03, h, 0.03, frameMat);
+      }
+    }
+    const bookColors = ["#b55248", "#3d627d", "#c79e54", "#467058", "#7d5478", "#dfd5c5"];
+    for (let i = 0; i < 5; i++) {
+      const y = 0.06 + (i * (h - 0.14)) / 4;
+      box(g, 0, y, 0, w - 0.02, 0.028, d - 0.01, shelfMat, 0.006);
+      if (i < 4) {
+        let bx = -w / 2 + 0.09;
+        for (let b = 0; b < 7 && bx < w / 2 - 0.09; b++) {
+          const bw = 0.032 + ((b + i) % 3) * 0.012;
+          const bh = 0.19 + ((b * 3 + i) % 4) * 0.024;
+          box(g, bx, y + 0.014 + bh / 2, 0.02, bw, bh, d * 0.62, m(bookColors[(b + i) % bookColors.length], "fabric"), 0.004);
+          bx += bw + 0.008;
+        }
+      }
+    }
+  } else if (item.type === "beanbag") {
+    const cloth = m(primary, "knit");
+    const body = addMesh(g, new T.SphereGeometry(Math.min(w, d) * 0.48, 24, 18), cloth, 0, h * 0.42, 0);
+    body.scale.set(1, (h / Math.min(w, d)) * 0.85, 1);
+    const pouf = addMesh(g, new T.SphereGeometry(Math.min(w, d) * 0.3, 20, 14), m(accent, "knit"), 0, h * 0.68, -d * 0.12);
+    pouf.scale.set(1.05, 0.7, 0.8);
+  } else if (item.type === "side_table") {
+    const legMat = m(primary, "metal");
+    const topMat = m(accent, "wood");
+    cyl(g, 0, h - 0.016, 0, w / 2, w / 2, 0.032, topMat, 32);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      cyl(g, Math.sin(a) * w * 0.34, (h - 0.02) / 2, Math.cos(a) * d * 0.34, 0.011, 0.011, h - 0.02, legMat, 12);
+    }
+  } else if (item.type === "poster") {
+    const frameMat = m(primary, "metal");
+    const artMat = makeArtMaterial(accent, item.id || item.label || "art", patchMaterial);
+    if (d > 0.012) {
+      box(g, 0, 0, 0, w, h, d, frameMat, 0.004);
+    }
+    box(g, 0, 0, d / 2 + 0.002, w - 0.01, h - 0.01, 0.004, artMat);
+  } else if (item.type === "album_grid") {
+    const frameMat = m(primary, "metal");
+    const cellW = w * 0.28,
+      cellH = h * 0.28;
+    let idx = 0;
+    for (let row = -1; row <= 1; row++) {
+      for (let col = -1; col <= 1; col++) {
+        const cx = col * w * 0.34,
+          cy = row * h * 0.34;
+        box(g, cx, cy, 0, cellW, cellH, d, frameMat, 0.004);
+        box(g, cx, cy, d / 2 + 0.002, cellW - 0.02, cellH - 0.02, 0.004, makeVinylCoverMaterial(idx++, accent, patchMaterial));
+      }
+    }
+  } else if (item.type === "floating_shelf") {
+    const shelfMat = m(primary, "wall");
+    box(g, 0, 0, 0, w, 0.03, d, shelfMat, 0.005);
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w * 0.32), -0.04, -d * 0.22, 0.022, 0.07, d * 0.5, shelfMat);
+    }
+    if (w < 0.5) {
+      // Cute small desk/shelf figurine beside the lamp
+      addMesh(g, new T.SphereGeometry(0.036, 12, 10), m("#383c44", "metal"), -w * 0.24, 0.055, 0.01);
+      addMesh(g, new T.SphereGeometry(0.024, 10, 8), m("#e66a38", "metal"), -w * 0.34, 0.04, 0.02);
+    }
+  } else if (item.type === "wood_slats") {
+    const slatMat = m(primary, "wood");
+    const feltMat = m(accent, "fabric");
+    box(g, 0, h / 2, -d * 0.25, w, h, d * 0.4, feltMat);
+    const count = Math.max(4, Math.floor(w / 0.055));
+    const slatW = (w / count) * 0.58;
+    for (let i = 0; i < count; i++) {
+      const sx = -w / 2 + ((i + 0.5) * w) / count;
+      box(g, sx, h / 2, d * 0.15, slatW, h - 0.02, d * 0.55, slatMat, 0.004);
+    }
+  } else if (item.type === "pegboard") {
+    const boardMat = m(primary, "metal");
+    const shelfMat = m(accent, "wood");
+    box(g, 0, 0, 0, w, h, d * 0.5, boardMat, 0.008);
+    box(g, -w * 0.22, -h * 0.12, d * 0.65, w * 0.36, 0.02, 0.11, shelfMat, 0.004);
+    box(g, w * 0.22, h * 0.15, d * 0.65, w * 0.32, 0.02, 0.1, shelfMat, 0.004);
+  } else if (item.type === "mirror") {
+    const frameMat = m(primary, "metal");
+    const glassMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        metalness: 0.92,
+        roughness: 0.06,
+        side: T.DoubleSide,
+      }),
+    );
+    box(g, 0, h / 2, 0, w, h, d, frameMat, 0.01);
+    box(g, 0, h / 2, d / 2 + 0.002, w - 0.05, h - 0.05, 0.005, glassMat);
+  } else if (item.type === "curtains") {
+    const cloth = m(primary, "fabric");
+    const rodMat = m(accent, "metal");
+    cyl(g, 0, h - 0.03, 0, 0.012, 0.012, w + 0.14, rodMat, 12).rotation.z = Math.PI / 2;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const px = side * (w * 0.34) + (i - 1.5) * (w * 0.05);
+        box(g, px, (h - 0.06) / 2, 0.015 + (i % 2) * 0.012, w * 0.065, h - 0.06, 0.04, cloth, 0.015);
+      }
+    }
+  } else if (item.type === "tapestry") {
+    box(g, 0, 0, 0, w, h, d, m(primary, "knit"), 0.005);
+    box(g, 0, 0, d * 0.4, w * 0.72, h * 0.56, d * 0.5, m(accent, "fabric"), 0.004);
+  } else if (item.type === "rug") {
+    const rugMat =
+      primary.toLowerCase() === "#8c2b31"
+        ? makePersianRugMaterial("#6a1b20", accent, patchMaterial)
+        : m(primary, "rug");
+    box(g, 0, h / 2, 0, w, h, d, rugMat, 0.004);
+  } else if (item.type === "tall_plant") {
+    const leafMat = m(primary, "fabric");
+    const potMat = m(accent, "stone");
+    const stemMat = m("#5d4531", "wood");
+    cyl(g, 0, h * 0.12, 0, w * 0.36, w * 0.28, h * 0.24, potMat, 24);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.39996;
+      const frac = i / 6;
+      const stemH = h * (0.35 + frac * 0.48);
+      const tilt = 0.15 + (1 - frac) * 0.25;
+      const stem = cyl(g, Math.sin(a) * w * 0.12, h * 0.22 + stemH * 0.42, Math.cos(a) * d * 0.12, 0.01, 0.014, stemH, stemMat, 8);
+      stem.rotation.z = -Math.sin(a) * tilt;
+      stem.rotation.x = Math.cos(a) * tilt;
+      const leaf = addMesh(g, new T.SphereGeometry(w * 0.24, 14, 10), leafMat, Math.sin(a) * w * (0.22 + (1 - frac) * 0.18), h * 0.24 + stemH * 0.85, Math.cos(a) * d * (0.22 + (1 - frac) * 0.18));
+      leaf.scale.set(1.2, 0.32, 0.72);
+      leaf.rotation.y = a;
+    }
+  } else if (item.type === "small_plant") {
+    const leafMat = m(primary, "fabric");
+    const potMat = m(accent, "stone");
+    cyl(g, 0, h * 0.22, 0, w * 0.38, w * 0.28, h * 0.44, potMat, 20);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      const leaf = addMesh(g, new T.SphereGeometry(w * 0.22, 12, 10), leafMat, Math.sin(a) * w * 0.24, h * 0.62 + (i % 2) * 0.06, Math.cos(a) * d * 0.24);
+      leaf.scale.set(1.15, 0.35, 0.65);
+      leaf.rotation.y = a;
+    }
+  } else if (item.type === "floor_lamp") {
+    const poleMat = m(primary, "metal");
+    const shadeMat = m(accent, "fabric");
+    cyl(g, 0, 0.02, 0, w * 0.45, w * 0.48, 0.04, poleMat, 28);
+    cyl(g, 0, (h - 0.22) / 2, 0, 0.016, 0.018, h - 0.22, poleMat, 14);
+    const shade = cyl(g, 0, h - 0.14, 0, w * 0.38, w * 0.48, 0.28, shadeMat, 28);
+    shade.castShadow = false;
+    const pt = new T.PointLight(0xffd7a3, 1.0, 6.0, 1.5);
+    pt.position.set(0, h - 0.14, 0);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "desk_lamp") {
+    const baseMat = m("#d4b183", "wood");
+    const shadeMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        emissive: hexInt(accent),
+        emissiveIntensity: 1.05,
+        roughness: 0.55,
+        side: T.DoubleSide,
+      }),
+    );
+    box(g, 0, 0.018, 0, w * 0.78, 0.036, d * 0.78, baseMat, 0.006);
+    const shade = box(g, 0, h * 0.56, 0, w * 0.82, h * 0.78, d * 0.82, shadeMat, 0.012);
+    shade.castShadow = false;
+    const pt = new T.PointLight(hexInt(accent), 1.05, 4.5, 1.5);
+    pt.position.set(0, h * 0.58, 0);
+    g.add(pt);
+    lamps.push(pt);
+  } else if (item.type === "speaker_stand") {
+    const cabMat = m(primary, "metal");
+    const coneMat = m(accent, "metal");
+    cyl(g, 0, 0.018, 0, w * 0.42, w * 0.45, 0.036, cabMat, 20);
+    cyl(g, 0, h * 0.38, 0, 0.025, 0.025, h * 0.72, cabMat, 14);
+    box(g, 0, h * 0.84, 0, w * 0.75, h * 0.32, d * 0.8, cabMat, 0.015);
+    cyl(g, 0, h * 0.8, d * 0.41, w * 0.22, w * 0.22, 0.012, coneMat, 20).rotation.x = Math.PI / 2;
+    cyl(g, 0, h * 0.92, d * 0.41, w * 0.1, w * 0.1, 0.012, brass, 16).rotation.x = Math.PI / 2;
+  } else {
+    box(g, 0, h / 2, 0, w, h, d, m(primary, "wood"), 0.015);
+  }
+
+  g.position.set(Number(item.x) || 0, Number(item.y) || 0, Number(item.z) || 0);
+  g.rotation.y = ((Number(item.rot) || 0) * Math.PI) / 180;
+  return { group: g, lamps };
+}
+
+const CENTERED_Y_TYPES = new Set([
+  "poster",
+  "album_grid",
+  "floating_shelf",
+  "pegboard",
+  "tapestry",
+]);
+
+export function getItemVerticalBounds(type, h) {
+  if (CENTERED_Y_TYPES.has(type)) {
+    return [-h / 2, h / 2];
+  }
+  return [0, h];
+}
+
+export function getSpawnTransform(def, room) {
+  void room;
+  if (def.wallMounted) {
+    return {
+      x: 0,
+      y: def.y ?? 1.4,
+      z: 1.85 - def.d / 2,
+      rot: 180,
+    };
+  }
+  return {
+    x: (random() - 0.5) * 1.1,
+    y: def.y ?? 0,
+    z: (random() - 0.5) * 1.1 + 0.3,
+    rot: 0,
+  };
+}

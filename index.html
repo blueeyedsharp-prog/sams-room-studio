@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sam's Room Studio</title>
+    <link rel="stylesheet" href="./ui.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Sam's Room Studio</span>
+      </div>
+
+      <div class="toolbar-group" id="camera-presets">
+        <button type="button" data-view="doorway" class="btn-chip active">Doorway</button>
+        <button type="button" data-view="desk" class="btn-chip">Desk</button>
+        <button type="button" data-view="bed" class="btn-chip">Bed</button>
+        <button type="button" data-view="closet" class="btn-chip">Closet</button>
+        <button type="button" data-view="plan" class="btn-chip">Plan</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" id="draw-strip-btn" class="btn-chip btn-draw" title="Click walls or ceiling in 3D to place a new LED strip">+ Draw Strip</button>
+        <button type="button" id="handles-btn" class="btn-chip active" title="Show/hide draggable 3D handles on LED strips">Strip Handles</button>
+        <button type="button" id="walk-btn" class="btn-chip" title="WASD + Drag to look">Walk</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" id="quality-btn" class="btn-chip" title="Toggle Cinema HDR / Fast">Cinema</button>
+        <button type="button" id="units-btn" class="btn-chip" title="Switch feet / meters">ft</button>
+      </div>
+
+      <div class="spacer"></div>
+
+      <span id="save-status" class="status-pill">Saved</span>
+      <button type="button" id="save-btn" class="btn-primary">Save</button>
+      <button type="button" id="reset-btn" class="btn-ghost" title="Reload last saved room-config.json">Reload</button>
+      <button type="button" id="toggle-drawer-btn" class="btn-ghost" title="Collapse/expand inspector">Panel</button>
+    </header>
+
+    <div class="workspace">
+      <main id="viewport">
+        <div id="veil" class="veil">
+          <div class="spinner"></div>
+          <span>Loading Sam's LiDAR Room...</span>
+        </div>
+
+        <div id="hud-strip-stats" class="hud-stats"></div>
+
+        <div id="draw-bar" class="draw-bar hidden">
+          <span id="draw-status">Click any wall, ceiling, or floor to place points (0 placed)</span>
+          <button type="button" id="draw-undo-btn" class="btn-ghost">Undo</button>
+          <button type="button" id="draw-finish-btn" class="btn-primary" disabled>Finish Strip</button>
+          <button type="button" id="draw-cancel-btn" class="btn-danger">Cancel</button>
+        </div>
+
+        <div id="hint" class="hint">
+          Drag empty space to orbit • Drag strip spheres to move LEDs • Click furniture to select &amp; drag (Shift+Drag height)
+        </div>
+      </main>
+
+      <aside id="drawer" class="drawer">
+        <nav class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="room">Room</button>
+          <button type="button" class="tab" data-tab="decor">Decor</button>
+          <button type="button" class="tab" data-tab="strips">LED Strips</button>
+          <button type="button" class="tab" data-tab="lighting">Lighting</button>
+        </nav>
+
+        <div class="tab-body">
+          <section id="panel-room" class="panel active"></section>
+          <section id="panel-decor" class="panel"></section>
+          <section id="panel-strips" class="panel"></section>
+          <section id="panel-lighting" class="panel"></section>
+        </div>
+      </aside>
+    </div>
+
+    <dialog id="export-modal" class="modal">
+      <div class="modal-head">
+        <h3>WLED &amp; Music-Studio Export</h3>
+        <button type="button" id="close-modal-btn" class="btn-ghost">Close</button>
+      </div>
+      <p class="modal-note">
+        Power numbers assume 5V WS2812B/SK6812 at ~55 mA/LED peak white and ~25 mA/LED typical effects.
+        The <code>stripPaths</code> array matches your roommate's <code>score.js</code> format in meters.
+      </p>
+      <div id="export-summary" class="export-summary"></div>
+      <pre id="export-json" class="export-code"></pre>
+      <div class="modal-actions">
+        <button type="button" id="copy-export-btn" class="btn-primary">Copy JSON</button>
+        <button type="button" id="download-export-btn" class="btn-ghost">Download .json</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
