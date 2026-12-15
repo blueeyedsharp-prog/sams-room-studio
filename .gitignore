@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 *.tmp
+*.blend1
 three.js.gz

@@ -594,7 +594,21 @@ export const CATALOG = [
 
 const artCache = new Map();
 const customImageCache = new Map();
+const glbTemplateCache = new Map();
 let sharedGltfLoader = null;
+
+function loadCachedGlb(url) {
+  if (!glbTemplateCache.has(url)) {
+    if (!sharedGltfLoader) sharedGltfLoader = new T.GLTFLoader();
+    glbTemplateCache.set(
+      url,
+      new Promise((resolve, reject) => {
+        sharedGltfLoader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+      }),
+    );
+  }
+  return glbTemplateCache.get(url);
+}
 
 function loadCustomImageMaterial(url, props, patchMaterial) {
   const key = `${url}:${props?.roughness ?? 0.65}`;
@@ -2066,6 +2080,10 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     tail.rotation.x = 0.8;
     tail.rotation.z = 0.5;
   } else if (item.type === "desk") {
+    const fallbackGroup = new T.Group();
+    g.add(fallbackGroup);
+    const dg = fallbackGroup;
+
     const topMat = m(primary, "wood");
     const screenMain = makeScreenMaterial("main", patchMaterial);
     const screenSide = makeScreenMaterial("side", patchMaterial);
@@ -2090,56 +2108,96 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     );
 
     const topY = h - 0.022;
-    box(g, 0, topY, 0, w, 0.042, d, topMat, 0.008);
+    box(dg, 0, topY, 0, w, 0.042, d, topMat, 0.008);
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        box(g, sx * (w / 2 - 0.07), (topY - 0.02) / 2, sz * (d / 2 - 0.07), 0.055, topY - 0.02, 0.055, topMat);
+        box(dg, sx * (w / 2 - 0.07), (topY - 0.02) / 2, sz * (d / 2 - 0.07), 0.055, topY - 0.02, 0.055, topMat);
       }
-      box(g, sx * (w / 2 - 0.07), 0.18, 0, 0.045, 0.045, d - 0.14, topMat);
+      box(dg, sx * (w / 2 - 0.07), 0.18, 0, 0.045, 0.045, d - 0.14, topMat);
     }
-    // Apron & center drawer pull
-    box(g, 0, topY - 0.065, 0, w - 0.16, 0.085, d - 0.12, topMat);
-    box(g, -0.05, topY - 0.065, d / 2 - 0.048, 0.14, 0.015, 0.02, blackMetal);
+    box(dg, 0, topY - 0.065, 0, w - 0.16, 0.085, d - 0.12, topMat);
+    box(dg, -0.05, topY - 0.065, d / 2 - 0.048, 0.14, 0.015, 0.02, blackMetal);
+    box(dg, -0.1, topY + 0.022, 0.09, Math.min(w * 0.56, 0.78), 0.006, Math.min(d * 0.52, 0.35), padMat);
+    box(dg, -0.18, topY + 0.032, 0.08, 0.34, 0.016, 0.12, kbGlow, 0.004);
+    box(dg, -0.18, topY + 0.028, 0.175, 0.34, 0.011, 0.07, whiteCase, 0.004);
+    box(dg, 0.11, topY + 0.032, 0.1, 0.055, 0.022, 0.095, whiteCase, 0.008);
+    box(dg, -0.44, topY + 0.028, 0.22, 0.09, 0.014, 0.14, m("#3c4048", "metal"), 0.006);
+    box(dg, -0.44, topY + 0.042, 0.06, 0.04, 0.04, 0.04, m("#36b55a", "metal"), 0.003);
 
-    // Desk mat, backlit white keyboard + wrist rest, white mouse, wireless pad, Rubik's cube
-    box(g, -0.1, topY + 0.022, 0.09, Math.min(w * 0.56, 0.78), 0.006, Math.min(d * 0.52, 0.35), padMat);
-    box(g, -0.18, topY + 0.032, 0.08, 0.34, 0.016, 0.12, kbGlow, 0.004);
-    box(g, -0.18, topY + 0.028, 0.175, 0.34, 0.011, 0.07, whiteCase, 0.004);
-    box(g, 0.11, topY + 0.032, 0.1, 0.055, 0.022, 0.095, whiteCase, 0.008);
-    box(g, -0.44, topY + 0.028, 0.22, 0.09, 0.014, 0.14, m("#3c4048", "metal"), 0.006);
-    box(g, -0.44, topY + 0.042, 0.06, 0.04, 0.04, 0.04, m("#36b55a", "metal"), 0.003);
-
-    // 3 miniature F1 cars on left edge
     for (const [idx, col] of [
       [0, "#1c2848"],
       [1, "#c82626"],
       [2, "#e86e1c"],
     ]) {
-      box(g, -w / 2 + 0.1, topY + 0.034, -0.14 + idx * 0.1, 0.13, 0.022, 0.048, m(col, "metal"), 0.005);
+      box(dg, -w / 2 + 0.1, topY + 0.034, -0.14 + idx * 0.1, 0.13, 0.022, 0.048, m(col, "metal"), 0.005);
     }
 
-    // Dual monitor arm + main curved monitor (webcam on top) + angled left monitor
-    box(g, -0.25, topY + 0.18, -d * 0.34, 0.038, 0.34, 0.038, blackMetal);
+    box(dg, -0.25, topY + 0.18, -d * 0.34, 0.038, 0.34, 0.038, blackMetal);
     const monW = Math.min(w * 0.42, 0.58);
-    box(g, -0.08, topY + 0.35, -d * 0.17, monW, 0.33, 0.024, blackMetal, 0.005);
-    box(g, -0.08, topY + 0.35, -d * 0.155, monW - 0.024, 0.305, 0.008, screenMain);
-    box(g, -0.08, topY + 0.525, -d * 0.165, 0.065, 0.022, 0.035, blackMetal, 0.005); // webcam
+    box(dg, -0.08, topY + 0.35, -d * 0.17, monW, 0.33, 0.024, blackMetal, 0.005);
+    box(dg, -0.08, topY + 0.35, -d * 0.155, monW - 0.024, 0.305, 0.008, screenMain);
+    box(dg, -0.08, topY + 0.525, -d * 0.165, 0.065, 0.022, 0.035, blackMetal, 0.005);
 
     const leftMon = new T.Group();
     leftMon.position.set(-0.08 - monW * 0.88, topY + 0.35, -d * 0.01);
     leftMon.rotation.y = 0.62;
     box(leftMon, 0, 0, 0, monW * 0.88, 0.32, 0.024, blackMetal, 0.005);
     box(leftMon, 0, 0, 0.015, monW * 0.88 - 0.024, 0.295, 0.008, screenSide);
-    g.add(leftMon);
+    dg.add(leftMon);
 
-    // White NZXT-style RGB PC tower on right (+X) + shark-fin Wi-Fi antenna
     const pcX = w / 2 - 0.16;
     const pcZ = -0.02;
-    box(g, pcX, topY + 0.225, pcZ, 0.22, 0.41, 0.42, whiteCase, 0.008);
-    box(g, pcX - 0.112, topY + 0.225, pcZ, 0.008, 0.36, 0.36, pcGlass);
-    box(g, pcX, topY + 0.225, pcZ + 0.212, 0.18, 0.35, 0.008, blueMesh);
-    const ant = box(g, pcX - 0.04, topY + 0.46, pcZ - 0.14, 0.012, 0.1, 0.045, blackMetal);
+    box(dg, pcX, topY + 0.225, pcZ, 0.22, 0.41, 0.42, whiteCase, 0.008);
+    box(dg, pcX - 0.112, topY + 0.225, pcZ, 0.008, 0.36, 0.36, pcGlass);
+    box(dg, pcX, topY + 0.225, pcZ + 0.212, 0.18, 0.35, 0.008, blueMesh);
+    const ant = box(dg, pcX - 0.04, topY + 0.46, pcZ - 0.14, 0.012, 0.1, 0.045, blackMetal);
     ant.rotation.x = -0.35;
+
+    // Soft real cobalt PC glow illuminating desk mat & wall behind PC
+    const pcGlow = new T.PointLight(0x3b7bff, 0.48, 1.9, 1.8);
+    pcGlow.userData.lampScale = 0.32;
+    pcGlow.position.set(w / 2 - 0.18, h + 0.22, 0.0);
+    g.add(pcGlow);
+    lamps.push(pcGlow);
+
+    // Swap in high-detail Blender desk setup (.glb) while keeping fallback on slow links
+    if (!item.useProcedural) {
+      loadCachedGlb("./models/sams-desk.glb")
+        .then((template) => {
+          if (!g.parent) return;
+          g.remove(fallbackGroup);
+          fallbackGroup.traverse((obj) => obj.geometry?.dispose());
+
+          const model = template.clone(true);
+          model.scale.set(w / 1.37, h / 0.77, d / 0.69);
+          model.traverse((obj) => {
+            if (!obj.isMesh || !obj.geometry) return;
+            obj.geometry = obj.geometry.clone();
+            const handleMat = (srcMat) => {
+              const cloned = srcMat.clone();
+              if (cloned.name === "DeskWood" && primary.toLowerCase() !== "#2f231c") {
+                cloned.color.setHex(hexInt(primary));
+              }
+              return patchMaterial(cloned);
+            };
+            let isTransparent = false;
+            if (Array.isArray(obj.material)) {
+              obj.material = obj.material.map(handleMat);
+              isTransparent = obj.material.some((mt) => mt.transparent);
+            } else if (obj.material) {
+              obj.material = handleMat(obj.material);
+              isTransparent = obj.material.transparent;
+            }
+            obj.castShadow = !isTransparent;
+            obj.receiveShadow = true;
+          });
+          g.add(model);
+          if (onModelReady) onModelReady(g);
+        })
+        .catch((err) => {
+          console.warn("Blender desk GLB load failed, using fallback:", err);
+        });
+    }
   } else if (item.type === "chair") {
     const seatMat = m(primary, "velvet");
     const backLogoMat = makeChairBackMaterial(patchMaterial);
