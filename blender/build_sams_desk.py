@@ -257,12 +257,29 @@ def build_textures():
 
     img_stickers = make_image("PCStickersTex", sw, sh, st)
 
+    # 6. NZXT H5 Flow perforated steel front grille over twin glowing cobalt-blue fans
+    fw, fh = 256, 384
+    fy, fx = np.mgrid[:fh, :fw]
+    u_n = fx / float(fw)
+    v_n = fy / float(fh)
+    d1 = np.sqrt((u_n - 0.5) ** 2 + ((v_n - 0.34) * 1.35) ** 2)
+    d2 = np.sqrt((u_n - 0.5) ** 2 + ((v_n - 0.68) * 1.35) ** 2)
+    glow = np.clip(np.exp(-d1 * 3.8) + np.exp(-d2 * 3.8), 0.0, 1.0)
+    hole = (((fx % 6) < 4) & ((fy % 6) < 4)).astype(np.float32)
+    mesh_buf = np.zeros((fh, fw, 4), dtype=np.float32)
+    mesh_buf[:, :, 0] = np.where(hole > 0.5, 0.08 + 0.16 * glow, 0.32 + 0.15 * glow)
+    mesh_buf[:, :, 1] = np.where(hole > 0.5, 0.25 + 0.45 * glow, 0.40 + 0.22 * glow)
+    mesh_buf[:, :, 2] = np.where(hole > 0.5, 0.72 + 0.28 * glow, 0.65 + 0.30 * glow)
+    mesh_buf[:, :, 3] = 1.0
+    img_front_mesh = make_image("PCFrontMeshTex", fw, fh, mesh_buf)
+
     return {
         "wood": img_wood,
         "screen_main": img_screen_main,
         "screen_side": img_screen_side,
         "gpu": img_gpu,
         "stickers": img_stickers,
+        "front_mesh": img_front_mesh,
     }
 
 
@@ -543,6 +560,9 @@ def build_scene():
         "GPUBadge", (1.0, 1.0, 1.0), roughness=0.22, metallic=0.2, image=imgs["gpu"]
     )
     m_webcam_lens = make_mat("WebcamLens", (0.04, 0.06, 0.12), roughness=0.06, metallic=0.8)
+    m_pc_front_mesh = make_mat(
+        "PCFrontMesh", (1.0, 1.0, 1.0), roughness=0.35, metallic=0.15, image=imgs["front_mesh"], emission_strength=1.45
+    )
 
     # Desk Top Surface = Z 0.77, W = 1.37, D = 0.69
     H = 0.77
@@ -685,8 +705,16 @@ def build_scene():
     # White PSU Shroud inside bottom of case
     make_beveled_box(col, "PC_PSU_Shroud", (pc_x - 0.004, pc_y, pc_z0 + 0.055), (pc_w - 0.022, pc_d - 0.036, 0.095), m_white_case, bevel=0.003)
 
-    # Front bezel frame + twin glowing cobalt-blue front RGB intake fans cleanly inside the front panel
+    # Front bezel frame + perforated cobalt-blue glowing front mesh panel + interior fans
     make_beveled_box(col, "PC_FrontFrame", (pc_x, pc_y - pc_d / 2 + 0.014, pc_cz), (pc_w, 0.024, pc_h), m_white_case, bevel=0.005)
+    make_uv_plane(
+        col,
+        "PC_FrontMesh",
+        (pc_x, pc_y - pc_d / 2 - 0.001, pc_cz + 0.022),
+        pc_w - 0.036,
+        pc_h - 0.072,
+        m_pc_front_mesh,
+    )
     for fz in (pc_z0 + 0.16, pc_z0 + 0.30):
         make_cylinder(col, f"PC_FrontFan_{fz:.2f}", (pc_x - 0.01, pc_y - pc_d / 2 + 0.036, fz), 0.062, 0.016, m_blue_glow, segs=24, rot=(math.pi / 2, 0, 0))
         make_cylinder(col, f"PC_FrontHub_{fz:.2f}", (pc_x - 0.01, pc_y - pc_d / 2 + 0.036, fz), 0.020, 0.018, m_white_case, segs=16, rot=(math.pi / 2, 0, 0))

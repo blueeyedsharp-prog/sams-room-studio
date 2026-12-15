@@ -610,6 +610,54 @@ function loadCachedGlb(url) {
   return glbTemplateCache.get(url);
 }
 
+function attachBlenderGlb(
+  g,
+  fallbackGroup,
+  url,
+  scaleVec,
+  onCustomize,
+  patchMaterial,
+  onModelReady,
+  onTransform = null,
+) {
+  loadCachedGlb(url)
+    .then((template) => {
+      if (!g.parent) return;
+      g.remove(fallbackGroup);
+      fallbackGroup.traverse((obj) => obj.geometry?.dispose());
+
+      const model = template.clone(true);
+      model.scale.set(scaleVec[0], scaleVec[1], scaleVec[2]);
+      if (onTransform) onTransform(model);
+
+      model.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        obj.geometry = obj.geometry.clone();
+        const handleMat = (srcMat) => {
+          const cloned = srcMat.clone();
+          if (onCustomize) onCustomize(cloned, obj);
+          return patchMaterial(cloned);
+        };
+        let isTransparent = false;
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map(handleMat);
+          isTransparent = obj.material.some((mt) => mt.transparent);
+        } else if (obj.material) {
+          obj.material = handleMat(obj.material);
+          isTransparent = obj.material.transparent;
+        }
+        obj.castShadow = !isTransparent;
+        obj.receiveShadow = true;
+      });
+
+      g.add(model);
+      if (onModelReady) onModelReady(g);
+    })
+    .catch((err) => {
+      console.warn(`Blender GLB load failed (${url}), using fallback:`, err);
+    });
+}
+
 function loadCustomImageMaterial(url, props, patchMaterial) {
   const key = `${url}:${props?.roughness ?? 0.65}`;
   if (customImageCache.has(key)) return customImageCache.get(key);
@@ -2023,62 +2071,79 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
   const lamps = [];
 
   if (item.type === "bed") {
+    const fb = new T.Group();
+    g.add(fb);
     const frameMetal = m(accent, "metal");
     const woodSlats = m("#a87544", "wood");
     const duvet = m(primary, "fabric");
     const frameH = Math.min(0.28, h * 0.3);
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        box(g, sx * (w / 2 - 0.025), frameH * 0.45, sz * (d / 2 - 0.025), 0.04, frameH * 0.9, 0.04, frameMetal);
+        box(fb, sx * (w / 2 - 0.025), frameH * 0.45, sz * (d / 2 - 0.025), 0.04, frameH * 0.9, 0.04, frameMetal);
       }
     }
-    box(g, 0, frameH, 0, w, 0.05, d, frameMetal, 0.008);
-    // Black steel headboard frame with 5 warm wood horizontal slats
+    box(fb, 0, frameH, 0, w, 0.05, d, frameMetal, 0.008);
     for (const sx of [-1, 1]) {
-      box(g, sx * (w / 2 - 0.022), h * 0.5, -d / 2 + 0.022, 0.038, h, 0.038, frameMetal);
+      box(fb, sx * (w / 2 - 0.022), h * 0.5, -d / 2 + 0.022, 0.038, h, 0.038, frameMetal);
     }
-    box(g, 0, h - 0.02, -d / 2 + 0.022, w, 0.038, 0.038, frameMetal);
+    box(fb, 0, h - 0.02, -d / 2 + 0.022, w, 0.038, 0.038, frameMetal);
     for (let s = 0; s < 5; s++) {
-      box(g, 0, h * (0.43 + s * 0.115), -d / 2 + 0.022, w - 0.07, 0.052, 0.024, woodSlats, 0.004);
+      box(fb, 0, h * (0.43 + s * 0.115), -d / 2 + 0.022, w - 0.07, 0.052, 0.024, woodSlats, 0.004);
     }
-    // Mattress + patterned white pillow
     const matH = 0.21;
     const matY = frameH + 0.025 + matH / 2;
-    box(g, 0, matY, 0.02, w - 0.05, matH, d - 0.08, whiteLinen, 0.035);
+    box(fb, 0, matY, 0.02, w - 0.05, matH, d - 0.08, whiteLinen, 0.035);
     const pillowMat = makePillowPatternMaterial(patchMaterial);
-    box(g, 0, matY + matH * 0.62, -d / 2 + 0.24, w * 0.62, 0.12, 0.36, pillowMat, 0.05);
-
-    // Sculpted puffy duvet overhanging both sides (±X) and foot (+Z) cleanly at any rotation
-    box(g, 0, matY + 0.03, d * 0.12, w + 0.05, matH + 0.035, d * 0.74, duvet, 0.055);
+    box(fb, 0, matY + matH * 0.62, -d / 2 + 0.24, w * 0.62, 0.12, 0.36, pillowMat, 0.05);
+    box(fb, 0, matY + 0.03, d * 0.12, w + 0.05, matH + 0.035, d * 0.74, duvet, 0.055);
     for (const sx of [-1, 1]) {
-      box(g, sx * (w * 0.48), matY - 0.04, d * 0.14, 0.07, 0.22, d * 0.7, duvet, 0.035);
+      box(fb, sx * (w * 0.48), matY - 0.04, d * 0.14, 0.07, 0.22, d * 0.7, duvet, 0.035);
     }
-    box(g, 0, matY - 0.04, d * 0.49, w + 0.04, 0.22, 0.09, duvet, 0.04);
-
-    // Optional folded knit throw blanket across lower third + matching lumbar pillow
+    box(fb, 0, matY - 0.04, d * 0.49, w + 0.04, 0.22, 0.09, duvet, 0.04);
     if (item.throwColor) {
       const throwMat = m(item.throwColor, "knit");
-      box(g, 0, matY + matH * 0.56 + 0.02, d * 0.28, w + 0.08, 0.055, d * 0.22, throwMat, 0.022);
+      box(fb, 0, matY + matH * 0.56 + 0.02, d * 0.28, w + 0.08, 0.055, d * 0.22, throwMat, 0.022);
       for (const sx of [-1, 1]) {
-        box(g, sx * (w * 0.5), matY - 0.02, d * 0.28, 0.055, 0.22, d * 0.2, throwMat, 0.02);
+        box(fb, sx * (w * 0.5), matY - 0.02, d * 0.28, 0.055, 0.22, d * 0.2, throwMat, 0.02);
       }
-      box(g, 0, matY + matH * 0.68, -d / 2 + 0.42, w * 0.38, 0.16, 0.12, throwMat, 0.04);
+      box(fb, 0, matY + matH * 0.68, -d / 2 + 0.42, w * 0.38, 0.16, 0.12, throwMat, 0.04);
     }
-
-    // Umbreon plushie lounging on the bed
     const umbDark = m("#25272e", "knit");
     const umbGold = m("#e4b938", "knit");
-    const umbBody = addMesh(g, new T.SphereGeometry(0.11, 14, 12), umbDark, -0.14, matY + 0.2, -d * 0.16);
+    const umbBody = addMesh(fb, new T.SphereGeometry(0.11, 14, 12), umbDark, -0.14, matY + 0.2, -d * 0.16);
     umbBody.scale.set(0.85, 0.72, 1.3);
-    addMesh(g, new T.SphereGeometry(0.08, 12, 10), umbDark, -0.14, matY + 0.26, -d * 0.28);
+    addMesh(fb, new T.SphereGeometry(0.08, 12, 10), umbDark, -0.14, matY + 0.26, -d * 0.28);
     for (const sx of [-1, 1]) {
-      const ear = cyl(g, -0.14 + sx * 0.06, matY + 0.36, -d * 0.28, 0.012, 0.022, 0.15, umbDark, 10);
+      const ear = cyl(fb, -0.14 + sx * 0.06, matY + 0.36, -d * 0.28, 0.012, 0.022, 0.15, umbDark, 10);
       ear.rotation.z = -sx * 0.35;
-      cyl(g, -0.14 + sx * 0.07, matY + 0.38, -d * 0.28, 0.015, 0.015, 0.03, umbGold, 10).rotation.z = -sx * 0.35;
+      cyl(fb, -0.14 + sx * 0.07, matY + 0.38, -d * 0.28, 0.015, 0.015, 0.03, umbGold, 10).rotation.z = -sx * 0.35;
     }
-    const tail = cyl(g, -0.22, matY + 0.24, -d * 0.04, 0.016, 0.024, 0.16, umbGold, 10);
+    const tail = cyl(fb, -0.22, matY + 0.24, -d * 0.04, 0.016, 0.024, 0.16, umbGold, 10);
     tail.rotation.x = 0.8;
     tail.rotation.z = 0.5;
+
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-bed.glb",
+        [w / 1.1, h / 0.96, d / 1.98],
+        (cloned, obj) => {
+          if (cloned.name === "BedDuvet") cloned.color.setHex(hexInt(primary));
+          else if (cloned.name === "BedFrame") cloned.color.setHex(hexInt(accent));
+          else if (cloned.name === "BedThrow" || cloned.name === "BedLumbar") {
+            if (!item.throwColor) {
+              obj.visible = false;
+            } else {
+              obj.visible = true;
+              cloned.color.setHex(hexInt(item.throwColor));
+            }
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else if (item.type === "desk") {
     const fallbackGroup = new T.Group();
     g.add(fallbackGroup);
@@ -2160,100 +2225,112 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     g.add(pcGlow);
     lamps.push(pcGlow);
 
-    // Swap in high-detail Blender desk setup (.glb) while keeping fallback on slow links
     if (!item.useProcedural) {
-      loadCachedGlb("./models/sams-desk.glb")
-        .then((template) => {
-          if (!g.parent) return;
-          g.remove(fallbackGroup);
-          fallbackGroup.traverse((obj) => obj.geometry?.dispose());
-
-          const model = template.clone(true);
-          model.scale.set(w / 1.37, h / 0.77, d / 0.69);
-          model.traverse((obj) => {
-            if (!obj.isMesh || !obj.geometry) return;
-            obj.geometry = obj.geometry.clone();
-            const handleMat = (srcMat) => {
-              const cloned = srcMat.clone();
-              if (cloned.name === "DeskWood" && primary.toLowerCase() !== "#2f231c") {
-                cloned.color.setHex(hexInt(primary));
-              }
-              return patchMaterial(cloned);
-            };
-            let isTransparent = false;
-            if (Array.isArray(obj.material)) {
-              obj.material = obj.material.map(handleMat);
-              isTransparent = obj.material.some((mt) => mt.transparent);
-            } else if (obj.material) {
-              obj.material = handleMat(obj.material);
-              isTransparent = obj.material.transparent;
-            }
-            obj.castShadow = !isTransparent;
-            obj.receiveShadow = true;
-          });
-          g.add(model);
-          if (onModelReady) onModelReady(g);
-        })
-        .catch((err) => {
-          console.warn("Blender desk GLB load failed, using fallback:", err);
-        });
+      attachBlenderGlb(
+        g,
+        fallbackGroup,
+        "./models/sams-desk.glb",
+        [w / 1.37, h / 0.77, d / 0.69],
+        (cloned) => {
+          if (cloned.name === "DeskWood" && primary.toLowerCase() !== "#2f231c") {
+            cloned.color.setHex(hexInt(primary));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
     }
   } else if (item.type === "chair") {
+    const fb = new T.Group();
+    g.add(fb);
     const seatMat = m(primary, "velvet");
     const backLogoMat = makeChairBackMaterial(patchMaterial);
-    cyl(g, 0, 0.06, 0, 0.03, 0.035, 0.08, blackMetal);
+    cyl(fb, 0, 0.06, 0, 0.03, 0.035, 0.08, blackMetal);
     for (let i = 0; i < 5; i++) {
       const a = (i * Math.PI * 2) / 5;
-      const leg = box(g, Math.sin(a) * 0.15, 0.04, Math.cos(a) * 0.15, 0.034, 0.028, 0.3, blackMetal, 0.008);
+      const leg = box(fb, Math.sin(a) * 0.15, 0.04, Math.cos(a) * 0.15, 0.034, 0.028, 0.3, blackMetal, 0.008);
       leg.rotation.y = a;
     }
-    cyl(g, 0, 0.27, 0, 0.025, 0.025, 0.38, blackMetal);
+    cyl(fb, 0, 0.27, 0, 0.025, 0.025, 0.38, blackMetal);
     const seatY = h * 0.4;
-    box(g, 0, seatY, 0.03, w * 0.84, 0.09, d * 0.82, seatMat, 0.03);
-    // Side thigh bolsters
+    box(fb, 0, seatY, 0.03, w * 0.84, 0.09, d * 0.82, seatMat, 0.03);
     for (const sx of [-1, 1]) {
-      box(g, sx * (w * 0.37), seatY + 0.04, 0.04, 0.08, 0.09, d * 0.72, seatMat, 0.025);
+      box(fb, sx * (w * 0.37), seatY + 0.04, 0.04, 0.08, 0.09, d * 0.72, seatMat, 0.025);
     }
-    // Tall racing backrest + Secretlab Omega back panel
-    box(g, 0, seatY + h * 0.33, -d * 0.29, w * 0.68, h * 0.62, 0.085, seatMat, 0.04);
-    box(g, 0, seatY + h * 0.33, -d * 0.336, w * 0.56, h * 0.54, 0.008, backLogoMat);
+    box(fb, 0, seatY + h * 0.33, -d * 0.29, w * 0.68, h * 0.62, 0.085, seatMat, 0.04);
+    box(fb, 0, seatY + h * 0.33, -d * 0.336, w * 0.56, h * 0.54, 0.008, backLogoMat);
     for (const sx of [-1, 1]) {
-      box(g, sx * (w * 0.31), seatY + h * 0.3, -d * 0.24, 0.08, h * 0.5, 0.1, seatMat, 0.03);
-      box(g, sx * (w * 0.44), seatY + 0.16, 0.02, 0.075, 0.03, d * 0.46, blackMetal, 0.01);
-      box(g, sx * (w * 0.44), seatY + 0.08, 0.02, 0.035, 0.16, 0.035, blackMetal);
+      box(fb, sx * (w * 0.31), seatY + h * 0.3, -d * 0.24, 0.08, h * 0.5, 0.1, seatMat, 0.03);
+      box(fb, sx * (w * 0.44), seatY + 0.16, 0.02, 0.075, 0.03, d * 0.46, blackMetal, 0.01);
+      box(fb, sx * (w * 0.44), seatY + 0.08, 0.02, 0.035, 0.16, 0.035, blackMetal);
+    }
+    if (!item.useProcedural) {
+      attachBlenderGlb(g, fb, "./models/sams-chair.glb", [w / 0.64, h / 1.18, d / 0.64], null, patchMaterial, onModelReady);
     }
   } else if (item.type === "nightstand") {
+    const fb = new T.Group();
+    g.add(fb);
     const wood = m(primary, "wood");
     const trim = m(accent, "wood");
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        cyl(g, sx * (w / 2 - 0.035), h / 2, sz * (d / 2 - 0.035), 0.021, 0.016, h - 0.02, trim, 12);
+        cyl(fb, sx * (w / 2 - 0.035), h / 2, sz * (d / 2 - 0.035), 0.021, 0.016, h - 0.02, trim, 12);
       }
     }
-    box(g, 0, h - 0.015, 0, w, 0.028, d, wood, 0.006);
-    box(g, 0, h * 0.72, 0, w - 0.04, h * 0.36, d - 0.04, wood, 0.01);
-    box(g, 0, h * 0.72, d / 2 - 0.01, w - 0.09, h * 0.26, 0.018, wood, 0.004);
+    box(fb, 0, h - 0.015, 0, w, 0.028, d, wood, 0.006);
+    box(fb, 0, h * 0.72, 0, w - 0.04, h * 0.36, d - 0.04, wood, 0.01);
+    box(fb, 0, h * 0.72, d / 2 - 0.01, w - 0.09, h * 0.26, 0.018, wood, 0.004);
     const knob = new T.Mesh(new T.SphereGeometry(0.014, 10, 8), trim);
     knob.position.set(0, h * 0.72, d / 2 + 0.008);
-    g.add(knob);
-    box(g, 0, h * 0.22, 0, w - 0.05, 0.024, d - 0.05, wood, 0.005);
-    // Folded fuzzy taupe blanket on lower shelf
-    box(g, 0, h * 0.29, 0, w * 0.68, 0.11, d * 0.65, m("#6b5c52", "knit"), 0.03);
-    // Amber Nalgene bottle + Kleenex tissue box on top
+    fb.add(knob);
+    box(fb, 0, h * 0.22, 0, w - 0.05, 0.024, d - 0.05, wood, 0.005);
+    box(fb, 0, h * 0.29, 0, w * 0.68, 0.11, d * 0.65, m("#6b5c52", "knit"), 0.03);
     const bottleMat = patchMaterial(new T.MeshStandardMaterial({ color: 0xe69518, roughness: 0.2, transparent: true, opacity: 0.88 }));
-    cyl(g, w * 0.26, h + 0.08, -d * 0.16, 0.038, 0.038, 0.16, bottleMat, 14);
-    cyl(g, w * 0.26, h + 0.17, -d * 0.16, 0.026, 0.026, 0.028, m("#98326a", "metal"), 12);
-    box(g, -w * 0.22, h + 0.06, -d * 0.05, 0.11, 0.12, 0.11, m("#efe0a4", "wall"), 0.006);
-    box(g, -w * 0.22, h + 0.135, -d * 0.05, 0.05, 0.045, 0.012, whiteLinen, 0.004);
+    cyl(fb, w * 0.26, h + 0.08, -d * 0.16, 0.038, 0.038, 0.16, bottleMat, 14);
+    cyl(fb, w * 0.26, h + 0.17, -d * 0.16, 0.026, 0.026, 0.028, m("#98326a", "metal"), 12);
+    box(fb, -w * 0.22, h + 0.06, -d * 0.05, 0.11, 0.12, 0.11, m("#efe0a4", "wall"), 0.006);
+    box(fb, -w * 0.22, h + 0.135, -d * 0.05, 0.05, 0.045, 0.012, whiteLinen, 0.004);
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-nightstand.glb",
+        [w / 0.45, h / 0.68, d / 0.36],
+        (cloned) => {
+          if (cloned.name === "PrimaryWood" && primary.toLowerCase() !== "#c49456") {
+            cloned.color.setHex(hexInt(primary));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else if (item.type === "road_sign") {
+    const fb = new T.Group();
+    g.add(fb);
     const signMat = item.imageUrl
       ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.35, metalness: 0.14 }, patchMaterial)
       : makeRoadSignMaterial(primary, accent, patchMaterial);
-    const signMesh = box(g, 0, h / 2, 0, w, h, d, signMat, 0.025);
-    if ((Number(item.y) || 0) < 0.06) {
+    const signMesh = box(fb, 0, h / 2, 0, w, h, d, signMat, 0.025);
+    const isFloorSign = (Number(item.y) || 0) < 0.06;
+    if (isFloorSign) {
       signMesh.rotation.x = -0.11;
     }
+    if (!item.imageUrl && !item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-roadsign.glb",
+        [w / 1.18, h / 1.18, d / 0.04],
+        null,
+        patchMaterial,
+        onModelReady,
+        isFloorSign ? (model) => { model.rotation.x = -0.11; } : null,
+      );
+    }
   } else if (item.type === "portable_ac") {
+    const fb = new T.Group();
+    g.add(fb);
     const bodyMat = patchMaterial(
       new T.MeshStandardMaterial({
         color: hexInt(primary),
@@ -2262,15 +2339,18 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
       }),
     );
     const ventMat = m(accent, "metal");
-    box(g, 0, h / 2, 0, w, h, d, bodyMat, 0.045);
-    box(g, 0, h * 0.86, d / 2 - 0.03, w * 0.78, 0.055, 0.08, ventMat, 0.01);
-    box(g, 0, h * 0.3, -d / 2 - 0.005, w * 0.72, h * 0.42, 0.015, ventMat);
-    // Tiny pink sticky note on front
-    box(g, -w * 0.12, h * 0.64, d / 2 + 0.004, 0.065, 0.065, 0.004, m("#f2a8b8", "wall"));
-    // Exhaust hose heading toward window
-    const hose = cyl(g, -0.02, h * 0.34, -d * 0.78, 0.065, 0.065, 0.36, m("#d8d6d0", "wall"), 16);
+    box(fb, 0, h / 2, 0, w, h, d, bodyMat, 0.045);
+    box(fb, 0, h * 0.86, d / 2 - 0.03, w * 0.78, 0.055, 0.08, ventMat, 0.01);
+    box(fb, 0, h * 0.3, -d / 2 - 0.005, w * 0.72, h * 0.42, 0.015, ventMat);
+    box(fb, -w * 0.12, h * 0.64, d / 2 + 0.004, 0.065, 0.065, 0.004, m("#f2a8b8", "wall"));
+    const hose = cyl(fb, -0.02, h * 0.34, -d * 0.78, 0.065, 0.065, 0.36, m("#d8d6d0", "wall"), 16);
     hose.rotation.x = Math.PI / 2;
+    if (!item.useProcedural) {
+      attachBlenderGlb(g, fb, "./models/sams-ac.glb", [w / 0.4, h / 0.76, d / 0.35], null, patchMaterial, onModelReady);
+    }
   } else if (item.type === "air_purifier") {
+    const fb = new T.Group();
+    g.add(fb);
     const bodyMat = m(primary, "wall");
     const ringMat = patchMaterial(
       new T.MeshStandardMaterial({
@@ -2280,29 +2360,53 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
         roughness: 0.3,
       }),
     );
-    cyl(g, 0, h / 2, 0, w * 0.48, w * 0.48, h, bodyMat, 28);
-    cyl(g, 0, h + 0.003, 0, w * 0.3, w * 0.3, 0.008, ringMat, 24);
+    cyl(fb, 0, h / 2, 0, w * 0.48, w * 0.48, h, bodyMat, 28);
+    cyl(fb, 0, h + 0.003, 0, w * 0.3, w * 0.3, 0.008, ringMat, 24);
+    if (!item.useProcedural) {
+      attachBlenderGlb(g, fb, "./models/sams-purifier.glb", [w / 0.24, h / 0.42, d / 0.24], null, patchMaterial, onModelReady);
+    }
   } else if (item.type === "backpack") {
+    const fb = new T.Group();
+    g.add(fb);
     const bagMat = m(primary, "fabric");
     const bottleMat = m(accent, "metal");
-    box(g, 0, h * 0.46, 0, w, h * 0.88, d * 0.82, bagMat, 0.055);
-    box(g, 0, h * 0.32, d * 0.38, w * 0.82, h * 0.48, d * 0.22, bagMat, 0.035);
-    box(g, 0, h * 0.94, -d * 0.12, 0.1, 0.06, 0.03, bagMat, 0.01);
-    cyl(g, w * 0.54, h * 0.34, 0, 0.036, 0.036, 0.22, bottleMat, 14);
+    box(fb, 0, h * 0.46, 0, w, h * 0.88, d * 0.82, bagMat, 0.055);
+    box(fb, 0, h * 0.32, d * 0.38, w * 0.82, h * 0.48, d * 0.22, bagMat, 0.035);
+    box(fb, 0, h * 0.94, -d * 0.12, 0.1, 0.06, 0.03, bagMat, 0.01);
+    cyl(fb, w * 0.54, h * 0.34, 0, 0.036, 0.036, 0.22, bottleMat, 14);
+    if (!item.useProcedural) {
+      attachBlenderGlb(g, fb, "./models/sams-backpack.glb", [w / 0.34, h / 0.46, d / 0.22], null, patchMaterial, onModelReady);
+    }
   } else if (item.type === "dresser") {
+    const fb = new T.Group();
+    g.add(fb);
     const wood = m(primary, "wood");
     const pullMat = m(accent, "metal");
-    box(g, 0, h * 0.51, 0, w, h * 0.86, d, wood, 0.016);
-    box(g, 0, h - 0.02, 0, w + 0.03, 0.035, d + 0.03, wood, 0.008);
-    box(g, 0, h * 0.04, 0, w - 0.04, 0.08, d - 0.04, wood);
+    box(fb, 0, h * 0.51, 0, w, h * 0.86, d, wood, 0.016);
+    box(fb, 0, h - 0.02, 0, w + 0.03, 0.035, d + 0.03, wood, 0.008);
+    box(fb, 0, h * 0.04, 0, w - 0.04, 0.08, d - 0.04, wood);
     for (let row = 0; row < 5; row++) {
       const y = h * (0.17 + row * 0.17);
-      box(g, 0, y, d / 2 + 0.008, w - 0.08, h * 0.13, 0.016, wood, 0.004);
-      box(g, 0, y, d / 2 + 0.022, 0.11, 0.012, 0.02, pullMat);
+      box(fb, 0, y, d / 2 + 0.008, w - 0.08, h * 0.13, 0.016, wood, 0.004);
+      box(fb, 0, y, d / 2 + 0.022, 0.11, 0.012, 0.02, pullMat);
     }
-    // Small pill bottles & mini plant on top
-    cyl(g, -w * 0.25, h + 0.04, 0.06, 0.02, 0.02, 0.08, m("#d88432", "metal"), 10);
-    cyl(g, -w * 0.12, h + 0.035, 0.08, 0.022, 0.022, 0.07, m("#eceae6", "wall"), 10);
+    cyl(fb, -w * 0.25, h + 0.04, 0.06, 0.02, 0.02, 0.08, m("#d88432", "metal"), 10);
+    cyl(fb, -w * 0.12, h + 0.035, 0.08, 0.022, 0.022, 0.07, m("#eceae6", "wall"), 10);
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-dresser.glb",
+        [w / 0.58, h / 1.13, d / 0.48],
+        (cloned) => {
+          if (cloned.name === "PrimaryWood" && primary.toLowerCase() !== "#35211a") {
+            cloned.color.setHex(hexInt(primary));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else if (item.type === "bookshelf") {
     const shelfMat = m(primary, "wood");
     const frameMat = m(accent, "metal");
@@ -2627,38 +2731,54 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     box(guitar, 0, 0.91, 0.008, 0.07, 0.11, 0.018, bodyMat, 0.005);
     g.add(guitar);
   } else if (item.type === "turntable_stand") {
+    const fb = new T.Group();
+    g.add(fb);
     const woodMat = m(primary, "wood");
     const darkMat = m(accent, "metal");
     const legH = 0.16;
     const cabH = Math.max(0.28, h - legH - 0.12);
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        cyl(g, sx * (w / 2 - 0.05), legH / 2, sz * (d / 2 - 0.05), 0.018, 0.012, legH, darkMat, 12);
+        cyl(fb, sx * (w / 2 - 0.05), legH / 2, sz * (d / 2 - 0.05), 0.018, 0.012, legH, darkMat, 12);
       }
     }
     const cabBase = legH;
-    box(g, 0, cabBase + 0.015, 0, w, 0.03, d, woodMat, 0.006);
-    box(g, 0, cabBase + cabH - 0.015, 0, w, 0.03, d, woodMat, 0.006);
-    box(g, -w / 2 + 0.015, cabBase + cabH / 2, 0, 0.03, cabH, d, woodMat, 0.005);
-    box(g, w / 2 - 0.015, cabBase + cabH / 2, 0, 0.03, cabH, d, woodMat, 0.005);
-    box(g, 0, cabBase + cabH / 2, -d / 2 + 0.012, w - 0.04, cabH - 0.02, 0.02, woodMat);
-    box(g, 0, cabBase + cabH / 2, 0, 0.022, cabH - 0.04, d - 0.04, woodMat);
+    box(fb, 0, cabBase + 0.015, 0, w, 0.03, d, woodMat, 0.006);
+    box(fb, 0, cabBase + cabH - 0.015, 0, w, 0.03, d, woodMat, 0.006);
+    box(fb, -w / 2 + 0.015, cabBase + cabH / 2, 0, 0.03, cabH, d, woodMat, 0.005);
+    box(fb, w / 2 - 0.015, cabBase + cabH / 2, 0, 0.03, cabH, d, woodMat, 0.005);
+    box(fb, 0, cabBase + cabH / 2, -d / 2 + 0.012, w - 0.04, cabH - 0.02, 0.02, woodMat);
+    box(fb, 0, cabBase + cabH / 2, 0, 0.022, cabH - 0.04, d - 0.04, woodMat);
     const vinylCols = ["#c74a3c", "#35668a", "#d99e44", "#487d62", "#f0e6d2", "#694f82", "#d46f43", "#2b303a"];
     for (let i = 0; i < 8; i++) {
       const rx = -w * 0.4 + i * 0.032;
-      box(g, rx, cabBase + cabH * 0.45, 0.02, 0.018, cabH * 0.78, d * 0.78, m(vinylCols[i % vinylCols.length], "fabric"), 0.002);
+      box(fb, rx, cabBase + cabH * 0.45, 0.02, 0.018, cabH * 0.78, d * 0.78, m(vinylCols[i % vinylCols.length], "fabric"), 0.002);
     }
-    box(g, w * 0.24, cabBase + cabH * 0.42, 0.01, w * 0.4, 0.024, d * 0.84, woodMat);
-    // Detailed turntable on top
+    box(fb, w * 0.24, cabBase + cabH * 0.42, 0.01, w * 0.4, 0.024, d * 0.84, woodMat);
     const topY = cabBase + cabH;
-    box(g, -0.04, topY + 0.03, 0, w * 0.56, 0.06, d * 0.78, woodMat, 0.008);
-    cyl(g, -0.07, topY + 0.068, 0, d * 0.3, d * 0.3, 0.016, darkMat, 28);
-    cyl(g, -0.07, topY + 0.078, 0, 0.038, 0.038, 0.006, m("#df7340", "wall"), 18);
-    box(g, 0.12, topY + 0.075, -0.02, 0.012, 0.012, d * 0.5, brass);
+    box(fb, -0.04, topY + 0.03, 0, w * 0.56, 0.06, d * 0.78, woodMat, 0.008);
+    cyl(fb, -0.07, topY + 0.068, 0, d * 0.3, d * 0.3, 0.016, darkMat, 28);
+    cyl(fb, -0.07, topY + 0.078, 0, 0.038, 0.038, 0.006, m("#df7340", "wall"), 18);
+    box(fb, 0.12, topY + 0.075, -0.02, 0.012, 0.012, d * 0.5, brass);
     const coverMat = patchMaterial(
       new T.MeshStandardMaterial({ color: 0xe8eff8, transparent: true, opacity: 0.22, roughness: 0.1 }),
     );
-    box(g, -0.04, topY + 0.09, 0, w * 0.55, 0.055, d * 0.76, coverMat, 0.004);
+    box(fb, -0.04, topY + 0.09, 0, w * 0.55, 0.055, d * 0.76, coverMat, 0.004);
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-turntable.glb",
+        [w / 0.72, h / 0.78, d / 0.38],
+        (cloned) => {
+          if (cloned.name === "PrimaryWood" && primary.toLowerCase() !== "#785035") {
+            cloned.color.setHex(hexInt(primary));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else if (item.type === "wall_shelf_unit") {
     const shelfMat = m(primary, "wood");
     const frameMat = m(accent, "metal");
@@ -2834,6 +2954,8 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     addMesh(g, new T.SphereGeometry(w * 0.47, 24, 14), clothMat, 0, h * 0.48, 0).scale.set(1, (h / w) * 0.95, 1);
     cyl(g, 0, h * 0.95, 0, 0.035, 0.035, 0.022, tuftMat, 14);
   } else if (item.type === "display_shelf") {
+    const fb = new T.Group();
+    g.add(fb);
     const woodMat = m(primary, "wood");
     const ledMat = patchMaterial(
       new T.MeshStandardMaterial({
@@ -2843,55 +2965,44 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
         roughness: 0.3,
       }),
     );
-    // 4 matte-black steel corner posts + side cross rails
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        box(g, sx * (w / 2 - 0.014), h / 2, sz * (d / 2 - 0.014), 0.022, h, 0.022, blackMetal, 0.003);
+        box(fb, sx * (w / 2 - 0.014), h / 2, sz * (d / 2 - 0.014), 0.022, h, 0.022, blackMetal, 0.003);
       }
       for (const ry of [0.35, 0.92, 1.48]) {
-        box(g, sx * (w / 2 - 0.014), ry, 0, 0.012, 0.014, d - 0.03, blackMetal);
+        box(fb, sx * (w / 2 - 0.014), ry, 0, 0.012, 0.014, d - 0.03, blackMetal);
       }
     }
     const tierYs = [0.1, 0.46, 0.84, 1.22, h - 0.14];
     tierYs.forEach((sy, idx) => {
-      box(g, 0, sy, 0, w - 0.02, 0.026, d - 0.02, woodMat, 0.005);
+      box(fb, 0, sy, 0, w - 0.02, 0.026, d - 0.02, woodMat, 0.005);
       if (idx >= 1) {
-        box(g, 0, sy - 0.017, -d * 0.32, w - 0.08, 0.007, 0.014, ledMat);
+        box(fb, 0, sy - 0.017, -d * 0.32, w - 0.08, 0.007, 0.014, ledMat);
       }
     });
-    box(g, 0, h - 0.015, 0, w - 0.02, 0.026, d - 0.02, woodMat, 0.005);
-
-    // Tier 0: 2 woven storage bins
-    box(g, -w * 0.22, tierYs[0] + 0.13, 0, w * 0.4, 0.24, d * 0.78, m("#2f333e", "knit"), 0.015);
-    box(g, w * 0.22, tierYs[0] + 0.13, 0, w * 0.4, 0.24, d * 0.78, m("#464b59", "knit"), 0.015);
-
-    // Tier 1: 5 engineering textbooks + ceramic vase
+    box(fb, 0, h - 0.015, 0, w - 0.02, 0.026, d - 0.02, woodMat, 0.005);
+    box(fb, -w * 0.22, tierYs[0] + 0.13, 0, w * 0.4, 0.24, d * 0.78, m("#2f333e", "knit"), 0.015);
+    box(fb, w * 0.22, tierYs[0] + 0.13, 0, w * 0.4, 0.24, d * 0.78, m("#464b59", "knit"), 0.015);
     const bookCols = ["#9b2226", "#2a5d84", "#d49b38", "#3d7055", "#ece4d8"];
     for (let b = 0; b < 5; b++) {
-      box(g, -w * 0.32 + b * 0.044, tierYs[1] + 0.125, 0, 0.034, 0.22, d * 0.64, m(bookCols[b], "fabric"), 0.004);
+      box(fb, -w * 0.32 + b * 0.044, tierYs[1] + 0.125, 0, 0.034, 0.22, d * 0.64, m(bookCols[b], "fabric"), 0.004);
     }
-    cyl(g, w * 0.22, tierYs[1] + 0.11, 0, 0.048, 0.06, 0.19, m("#e6dfd3", "stone"), 16);
-
-    // Tier 2: 2 miniature F1 race cars on display plinths
-    box(g, -w * 0.2, tierYs[2] + 0.024, 0, 0.18, 0.022, 0.09, blackMetal, 0.003);
-    box(g, -w * 0.2, tierYs[2] + 0.052, 0, 0.15, 0.03, 0.056, m("#1c2d54", "metal"), 0.006);
-    box(g, w * 0.2, tierYs[2] + 0.024, 0, 0.18, 0.022, 0.09, blackMetal, 0.003);
-    box(g, w * 0.2, tierYs[2] + 0.052, 0, 0.15, 0.03, 0.056, m("#d82626", "metal"), 0.006);
-
-    // Tier 3: glowing Cherenkov atomic orb + potted plant + small figurine
+    cyl(fb, w * 0.22, tierYs[1] + 0.11, 0, 0.048, 0.06, 0.19, m("#e6dfd3", "stone"), 16);
+    box(fb, -w * 0.2, tierYs[2] + 0.024, 0, 0.18, 0.022, 0.09, blackMetal, 0.003);
+    box(fb, -w * 0.2, tierYs[2] + 0.052, 0, 0.15, 0.03, 0.056, m("#1c2d54", "metal"), 0.006);
+    box(fb, w * 0.2, tierYs[2] + 0.024, 0, 0.18, 0.022, 0.09, blackMetal, 0.003);
+    box(fb, w * 0.2, tierYs[2] + 0.052, 0, 0.15, 0.03, 0.056, m("#d82626", "metal"), 0.006);
     const orbMat = patchMaterial(
       new T.MeshStandardMaterial({ color: 0x38d9ff, emissive: 0x00b4ff, emissiveIntensity: 1.5, roughness: 0.2 }),
     );
-    cyl(g, -w * 0.22, tierYs[3] + 0.025, 0, 0.045, 0.052, 0.03, brass, 14);
-    addMesh(g, new T.SphereGeometry(0.055, 16, 12), orbMat, -w * 0.22, tierYs[3] + 0.09, 0);
-    cyl(g, w * 0.22, tierYs[3] + 0.06, 0, 0.045, 0.035, 0.09, m("#d8cfc2", "stone"), 14);
-    addMesh(g, new T.SphereGeometry(0.062, 12, 10), m("#3f7848", "fabric"), w * 0.22, tierYs[3] + 0.135, 0);
-    addMesh(g, new T.SphereGeometry(0.038, 12, 10), m("#262830", "metal"), 0.02, tierYs[3] + 0.055, 0.02);
-
-    // Tier 4: F1 helmet collectible + leaning miniature print
-    addMesh(g, new T.SphereGeometry(0.072, 16, 12), m("#d82d2d", "metal"), -w * 0.16, tierYs[4] + 0.085, 0.02);
-    box(g, -w * 0.16, tierYs[4] + 0.092, 0.072, 0.095, 0.036, 0.028, m("#111520", "metal"), 0.005);
-    const miniPrint = box(g, w * 0.18, tierYs[4] + 0.11, -d * 0.14, 0.14, 0.18, 0.015, makeArtMaterial("#4d7894", "f1", patchMaterial), 0.003);
+    cyl(fb, -w * 0.22, tierYs[3] + 0.025, 0, 0.045, 0.052, 0.03, brass, 14);
+    addMesh(fb, new T.SphereGeometry(0.055, 16, 12), orbMat, -w * 0.22, tierYs[3] + 0.09, 0);
+    cyl(fb, w * 0.22, tierYs[3] + 0.06, 0, 0.045, 0.035, 0.09, m("#d8cfc2", "stone"), 14);
+    addMesh(fb, new T.SphereGeometry(0.062, 12, 10), m("#3f7848", "fabric"), w * 0.22, tierYs[3] + 0.135, 0);
+    addMesh(fb, new T.SphereGeometry(0.038, 12, 10), m("#262830", "metal"), 0.02, tierYs[3] + 0.055, 0.02);
+    addMesh(fb, new T.SphereGeometry(0.072, 16, 12), m("#d82d2d", "metal"), -w * 0.16, tierYs[4] + 0.085, 0.02);
+    box(fb, -w * 0.16, tierYs[4] + 0.092, 0.072, 0.095, 0.036, 0.028, m("#111520", "metal"), 0.005);
+    const miniPrint = box(fb, w * 0.18, tierYs[4] + 0.11, -d * 0.14, 0.14, 0.18, 0.015, makeArtMaterial("#4d7894", "f1", patchMaterial), 0.003);
     miniPrint.rotation.x = -0.22;
 
     const pt = new T.PointLight(hexInt(accent), 0.55, 3.0, 1.6);
@@ -2899,6 +3010,25 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     pt.position.set(0, h * 0.62, d * 0.25);
     g.add(pt);
     lamps.push(pt);
+
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-display-shelf.glb",
+        [w / 0.64, h / 1.86, d / 0.36],
+        (cloned) => {
+          if (cloned.name === "PrimaryWood" && primary.toLowerCase() !== "#6e4c34") {
+            cloned.color.setHex(hexInt(primary));
+          } else if (cloned.name === "ShelfLED") {
+            cloned.color.setHex(hexInt(accent));
+            cloned.emissive.setHex(hexInt(accent));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else if (item.type === "custom_glb" && item.modelUrl) {
     const placeholder = box(
       g,
@@ -3028,6 +3158,8 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     g.add(pt);
     lamps.push(pt);
   } else if (item.type === "desk_lamp") {
+    const fb = new T.Group();
+    g.add(fb);
     const baseMat = m("#d4b183", "wood");
     const shadeMat = patchMaterial(
       new T.MeshStandardMaterial({
@@ -3038,13 +3170,29 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
         side: T.DoubleSide,
       }),
     );
-    box(g, 0, 0.018, 0, w * 0.78, 0.036, d * 0.78, baseMat, 0.006);
-    const shade = box(g, 0, h * 0.56, 0, w * 0.82, h * 0.78, d * 0.82, shadeMat, 0.012);
+    box(fb, 0, 0.018, 0, w * 0.78, 0.036, d * 0.78, baseMat, 0.006);
+    const shade = box(fb, 0, h * 0.56, 0, w * 0.82, h * 0.78, d * 0.82, shadeMat, 0.012);
     shade.castShadow = false;
     const pt = new T.PointLight(hexInt(accent), 1.05, 4.5, 1.5);
     pt.position.set(0, h * 0.58, 0);
     g.add(pt);
     lamps.push(pt);
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        "./models/sams-lamp.glb",
+        [w / 0.14, h / 0.3, d / 0.14],
+        (cloned) => {
+          if (cloned.name === "LampShade") {
+            cloned.color.setHex(hexInt(accent));
+            cloned.emissive.setHex(hexInt(accent));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else if (item.type === "speaker_stand") {
     const cabMat = m(primary, "metal");
     const coneMat = m(accent, "metal");
