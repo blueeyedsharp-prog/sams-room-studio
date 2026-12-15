@@ -1599,6 +1599,21 @@ async function init() {
           wallMounted: true,
           imageUrl,
         });
+      } else if (targetKind === "displate") {
+        const h = 0.675;
+        const w = Number((h * Math.max(0.4, Math.min(2.4, aspect))).toFixed(2));
+        startPlaceMode({
+          type: "displate",
+          label: `${stem} Displate`,
+          w,
+          h,
+          d: 0.012,
+          y: 1.54,
+          color: "#22252e",
+          accent: "#e12d2d",
+          wallMounted: true,
+          imageUrl,
+        });
       } else {
         const frameless = targetKind === "print";
         const h = 0.66;
@@ -1789,7 +1804,7 @@ async function init() {
     const sel = items.find((i) => i.id === state.selectedItemId);
     const u = unitSuffix();
     const categories = ["Furniture", "Wall Decor", "Lighting & Tech", "Floor & Plants"];
-    const supportsImage = sel && ["poster", "tapestry", "rug", "road_sign"].includes(sel.type);
+    const supportsImage = sel && ["poster", "displate", "tapestry", "rug", "road_sign"].includes(sel.type);
 
     panel.innerHTML = `
       <div class="card">
@@ -1797,6 +1812,7 @@ async function init() {
         <div class="grid-2">
           <select id="upload-target">
             <option value="poster" ${state.uploadTarget === "poster" ? "selected" : ""}>Framed Poster</option>
+            <option value="displate" ${state.uploadTarget === "displate" ? "selected" : ""}>Metal Displate</option>
             <option value="print" ${state.uploadTarget === "print" ? "selected" : ""}>Frameless Print</option>
             <option value="tapestry" ${state.uploadTarget === "tapestry" ? "selected" : ""}>Wall Tapestry</option>
             <option value="rug" ${state.uploadTarget === "rug" ? "selected" : ""}>Area Rug</option>
@@ -1835,6 +1851,33 @@ async function init() {
               ${sel.imageUrl ? `<button type="button" id="reset-img-btn" class="kelvin-chip">Reset Art</button>` : ""}
               <input id="replace-img-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
             </div>
+            ${
+              sel.type === "poster" || sel.type === "displate"
+                ? `
+              <label class="field">Artwork Preset
+                <select id="sel-art-style">
+                  ${[
+                    ["", "Auto (by label)"],
+                    ["ultrakill", "ULTRAKILL Displate"],
+                    ["spiderverse", "Spider-Verse Displate"],
+                    ["hk", "Hollow Knight"],
+                    ["f1", "F1 Grand Prix Telemetry"],
+                    ["reactor", "Nuclear Reactor Core"],
+                    ["madison", "Madison Lake Sunset"],
+                    ["botanical", "Botanical Monstera"],
+                    ["badger", "UW-Madison NEEP Crest"],
+                    ["cyber", "WLED Cyber Grid"],
+                  ]
+                    .map(
+                      ([val, label]) =>
+                        `<option value="${val}" ${(sel.artStyle || "") === val ? "selected" : ""}>${label}</option>`,
+                    )
+                    .join("")}
+                </select>
+              </label>
+            `
+                : ""
+            }
           `
               : ""
           }
@@ -1974,6 +2017,14 @@ async function init() {
           e.target.value = "";
         });
         $("#reset-img-btn")?.addEventListener("click", () => {
+          delete sel.imageUrl;
+          setSaveStatus(true);
+          rebuildItems();
+          renderDecorPanel();
+        });
+        $("#sel-art-style")?.addEventListener("change", (e) => {
+          if (e.target.value) sel.artStyle = e.target.value;
+          else delete sel.artStyle;
           delete sel.imageUrl;
           setSaveStatus(true);
           rebuildItems();

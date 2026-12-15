@@ -165,6 +165,18 @@ export const CATALOG = [
     wallMounted: false,
   },
   {
+    type: "display_shelf",
+    category: "Furniture",
+    label: "LED Display Shelf",
+    w: 0.64,
+    h: 1.86,
+    d: 0.36,
+    y: 0.0,
+    color: "#6e4c34",
+    accent: "#ffbe73",
+    wallMounted: false,
+  },
+  {
     type: "accent_chair",
     category: "Furniture",
     label: "Lounge Accent Chair",
@@ -212,6 +224,18 @@ export const CATALOG = [
     y: 1.48,
     color: "#1e2027",
     accent: "#4d7894",
+    wallMounted: true,
+  },
+  {
+    type: "displate",
+    category: "Wall Decor",
+    label: "Metal Displate",
+    w: 0.45,
+    h: 0.675,
+    d: 0.012,
+    y: 1.54,
+    color: "#22252e",
+    accent: "#e12d2d",
     wallMounted: true,
   },
   {
@@ -638,9 +662,12 @@ function makeCanvasMaterial(key, width, height, drawFn, props, patchMaterial) {
   return mat;
 }
 
-function makeArtMaterial(accentHex, seedKey, patchMaterial) {
+function makeArtMaterial(accentHex, seedKey, patchMaterial, extraProps = null) {
+  const matKey = extraProps
+    ? `${extraProps.metalness ?? 0}:${extraProps.roughness ?? 0.65}`
+    : "matte";
   return makeCanvasMaterial(
-    `art:${accentHex}:${seedKey}`,
+    `art:${accentHex}:${seedKey}:${matKey}`,
     256,
     320,
     (ctx) => {
@@ -648,7 +675,216 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial) {
         seedKey.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7),
       );
       const lower = seedKey.toLowerCase();
-      if (lower.includes("hk")) {
+      if (lower.includes("ultrakill")) {
+        // ULTRAKILL Displate: crimson hellscape + V1 golden-winged silhouette
+        const sky = ctx.createLinearGradient(0, 0, 0, 320);
+        sky.addColorStop(0, "#120408");
+        sky.addColorStop(0.55, "#8b0c18");
+        sky.addColorStop(1, "#18050a");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 256, 320);
+
+        // Jagged crimson speed slashes
+        ctx.strokeStyle = "rgba(255, 62, 74, 0.35)";
+        ctx.lineWidth = 4;
+        for (let i = -3; i <= 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 75 + i * 38);
+          ctx.lineTo(256, 25 + i * 38);
+          ctx.stroke();
+        }
+        // Subtle halftone grit dots along top/bottom borders
+        ctx.fillStyle = "rgba(255, 190, 46, 0.16)";
+        for (let gx = 16; gx < 248; gx += 16) {
+          for (let gy = 14; gy < 54; gy += 14) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 8 sharp golden wing blades fanning behind V1's shoulders
+        for (const side of [-1, 1]) {
+          for (let wIdx = 0; wIdx < 4; wIdx++) {
+            const baseAngle = side * (0.28 + wIdx * 0.24);
+            ctx.save();
+            ctx.translate(128 + side * 14, 146);
+            ctx.rotate(baseAngle);
+            ctx.fillStyle = "#ffbe2e";
+            ctx.beginPath();
+            ctx.moveTo(0, -6);
+            ctx.lineTo(side * (94 - wIdx * 9), -26 - wIdx * 8);
+            ctx.lineTo(side * (78 - wIdx * 8), -8 - wIdx * 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#fff2a6";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Cobalt-blue angular V1 armor chest & silhouette
+        ctx.fillStyle = "#1d55b8";
+        ctx.beginPath();
+        ctx.moveTo(86, 245);
+        ctx.lineTo(96, 134);
+        ctx.lineTo(128, 122);
+        ctx.lineTo(160, 134);
+        ctx.lineTo(170, 245);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#3a86ff";
+        ctx.beginPath();
+        ctx.moveTo(100, 140);
+        ctx.lineTo(128, 128);
+        ctx.lineTo(156, 140);
+        ctx.lineTo(146, 198);
+        ctx.lineTo(110, 198);
+        ctx.closePath();
+        ctx.fill();
+
+        // Geometric V1 head + glowing golden optic eye
+        ctx.fillStyle = "#143c8c";
+        ctx.beginPath();
+        ctx.moveTo(108, 124);
+        ctx.lineTo(116, 74);
+        ctx.lineTo(144, 78);
+        ctx.lineTo(148, 124);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffd633";
+        ctx.beginPath();
+        ctx.arc(131, 98, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7cc";
+        ctx.beginPath();
+        ctx.arc(131, 98, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bold footer typography
+        ctx.fillStyle = "#110306";
+        ctx.fillRect(0, 244, 256, 76);
+        ctx.fillStyle = "#f4f6fa";
+        ctx.font = "900 32px Arial, Helvetica, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("ULTRAKILL", 128, 280);
+        ctx.fillStyle = "#ff4455";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText("MANKIND IS DEAD • BLOOD IS FUEL", 128, 302);
+      } else if (lower.includes("spiderverse") || lower.includes("spider")) {
+        // Spider-Verse Displate: twilight comic chromatic web & leaping silhouette
+        const sky = ctx.createLinearGradient(0, 0, 256, 320);
+        sky.addColorStop(0, "#11152c");
+        sky.addColorStop(0.5, "#361954");
+        sky.addColorStop(1, "#0c1b36");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 256, 320);
+
+        // Magenta / cyan Ben-Day halftone dots
+        for (let gx = 12; gx < 248; gx += 18) {
+          for (let gy = 20; gy < 280; gy += 18) {
+            ctx.fillStyle = (gx + gy) % 36 === 0 ? "rgba(0, 229, 255, 0.16)" : "rgba(255, 42, 109, 0.16)";
+            ctx.beginPath();
+            ctx.arc(gx, gy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Inverted Brooklyn skyline silhouette dropping from top edge
+        ctx.fillStyle = "#080b18";
+        const towers = [
+          [8, 66], [36, 98], [64, 54], [94, 112], [126, 76], [156, 108], [186, 62], [218, 92],
+        ];
+        for (const [tx, th] of towers) {
+          ctx.fillRect(tx, 0, 26, th);
+          ctx.fillStyle = "#ffd166";
+          for (let wy = 14; wy < th - 12; wy += 14) {
+            ctx.fillRect(tx + 5, wy, 6, 4);
+            ctx.fillRect(tx + 15, wy + 5, 5, 4);
+          }
+          ctx.fillStyle = "#080b18";
+        }
+
+        // Chromatic-aberration offset web lines from upper right
+        for (const [dx, dy, col] of [
+          [-2.5, 0, "rgba(0, 229, 255, 0.72)"],
+          [2.5, 0, "rgba(255, 42, 109, 0.72)"],
+          [0, 0, "#f7f9ff"],
+        ]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(226 + dx, 18 + dy);
+          ctx.lineTo(96 + dx, 196 + dy);
+          ctx.moveTo(226 + dx, 18 + dy);
+          ctx.lineTo(18 + dx, 152 + dy);
+          ctx.moveTo(226 + dx, 18 + dy);
+          ctx.lineTo(176 + dx, 254 + dy);
+          ctx.stroke();
+        }
+
+        // Diagonal comic-panel fracture slash
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 232);
+        ctx.lineTo(256, 188);
+        ctx.stroke();
+
+        // Dynamic leaping Miles Morales silhouette with chromatic edge & red emblem
+        for (const [ox, col] of [
+          [-3, "#00e5ff"],
+          [3, "#ff2a6d"],
+          [0, "#0b0d14"],
+        ]) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(122 + ox, 152, 18, 0, Math.PI * 2); // head
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(126 + ox, 188, 22, 30, 0.25, 0, Math.PI * 2); // torso
+          ctx.fill();
+          // Dynamic limb lines
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 10;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(126 + ox, 174);
+          ctx.lineTo(174 + ox, 134); // reaching web arm
+          ctx.moveTo(118 + ox, 184);
+          ctx.lineTo(74 + ox, 162); // trailing arm
+          ctx.moveTo(120 + ox, 208);
+          ctx.lineTo(76 + ox, 236); // trailing leg
+          ctx.moveTo(138 + ox, 206);
+          ctx.lineTo(172 + ox, 238); // tucked leg
+          ctx.stroke();
+        }
+        // Expressive white eyes + bright red spray-painted chest spider emblem
+        ctx.fillStyle = "#f7f9ff";
+        ctx.beginPath();
+        ctx.ellipse(115, 152, 5, 3, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(129, 150, 5, 3, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff2a4b";
+        ctx.beginPath();
+        ctx.arc(126, 188, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Graffiti comic splash title
+        ctx.save();
+        ctx.translate(128, 280);
+        ctx.rotate(-0.06);
+        ctx.textAlign = "center";
+        ctx.font = "900 28px Arial, Helvetica, sans-serif";
+        ctx.fillStyle = "#00e5ff";
+        ctx.fillText("SPIDER-VERSE", -2.5, 1.5);
+        ctx.fillStyle = "#ff2a6d";
+        ctx.fillText("SPIDER-VERSE", 2.5, -1.5);
+        ctx.fillStyle = "#f7f9ff";
+        ctx.fillText("SPIDER-VERSE", 0, 0);
+        ctx.restore();
+      } else if (lower.includes("hk")) {
         const grad = ctx.createLinearGradient(0, 0, 0, 320);
         grad.addColorStop(0, "#10212b");
         grad.addColorStop(0.55, "#234a5d");
@@ -942,7 +1178,7 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial) {
         }
       }
     },
-    { roughness: 0.65 },
+    { roughness: 0.65, ...(extraProps || {}) },
     patchMaterial,
   );
 }
@@ -2049,11 +2285,31 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     const frameMat = m(primary, "metal");
     const artMat = item.imageUrl
       ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.65 }, patchMaterial)
-      : makeArtMaterial(accent, item.id || item.label || "art", patchMaterial);
+      : makeArtMaterial(accent, item.artStyle || item.id || item.label || "art", patchMaterial);
     if (d > 0.012) {
       box(g, 0, 0, 0, w, h, d, frameMat, 0.004);
     }
     box(g, 0, 0, d / 2 + 0.002, w - 0.01, h - 0.01, 0.004, artMat);
+  } else if (item.type === "displate") {
+    // Magnetic mount spacer + beveled brushed steel plate + glossy metal artwork
+    box(g, 0, 0, -d * 0.22, w * 0.58, h * 0.58, d * 0.55, m("#181a20", "metal"));
+    const steelMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(primary || "#22252e"),
+        metalness: 0.72,
+        roughness: 0.24,
+      }),
+    );
+    box(g, 0, 0, 0, w, h, d * 0.45, steelMat, 0.004);
+    const artMat = item.imageUrl
+      ? loadCustomImageMaterial(item.imageUrl, { roughness: 0.22, metalness: 0.36 }, patchMaterial)
+      : makeArtMaterial(
+          accent,
+          item.artStyle || item.id || item.label || "ultrakill",
+          patchMaterial,
+          { roughness: 0.22, metalness: 0.36 },
+        );
+    box(g, 0, 0, d * 0.28, w - 0.008, h - 0.008, 0.004, artMat);
   } else if (item.type === "album_grid") {
     const frameMat = m(primary, "metal");
     const cellW = w * 0.28,
@@ -2519,6 +2775,72 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     cyl(g, 0, h / 2, 0, w * 0.48, w * 0.5, h * 0.9, clothMat, 28);
     addMesh(g, new T.SphereGeometry(w * 0.47, 24, 14), clothMat, 0, h * 0.48, 0).scale.set(1, (h / w) * 0.95, 1);
     cyl(g, 0, h * 0.95, 0, 0.035, 0.035, 0.022, tuftMat, 14);
+  } else if (item.type === "display_shelf") {
+    const woodMat = m(primary, "wood");
+    const ledMat = patchMaterial(
+      new T.MeshStandardMaterial({
+        color: hexInt(accent),
+        emissive: hexInt(accent),
+        emissiveIntensity: 1.35,
+        roughness: 0.3,
+      }),
+    );
+    // 4 matte-black steel corner posts + side cross rails
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        box(g, sx * (w / 2 - 0.014), h / 2, sz * (d / 2 - 0.014), 0.022, h, 0.022, blackMetal, 0.003);
+      }
+      for (const ry of [0.35, 0.92, 1.48]) {
+        box(g, sx * (w / 2 - 0.014), ry, 0, 0.012, 0.014, d - 0.03, blackMetal);
+      }
+    }
+    const tierYs = [0.1, 0.46, 0.84, 1.22, h - 0.14];
+    tierYs.forEach((sy, idx) => {
+      box(g, 0, sy, 0, w - 0.02, 0.026, d - 0.02, woodMat, 0.005);
+      if (idx >= 1) {
+        box(g, 0, sy - 0.017, -d * 0.32, w - 0.08, 0.007, 0.014, ledMat);
+      }
+    });
+    box(g, 0, h - 0.015, 0, w - 0.02, 0.026, d - 0.02, woodMat, 0.005);
+
+    // Tier 0: 2 woven storage bins
+    box(g, -w * 0.22, tierYs[0] + 0.13, 0, w * 0.4, 0.24, d * 0.78, m("#2f333e", "knit"), 0.015);
+    box(g, w * 0.22, tierYs[0] + 0.13, 0, w * 0.4, 0.24, d * 0.78, m("#464b59", "knit"), 0.015);
+
+    // Tier 1: 5 engineering textbooks + ceramic vase
+    const bookCols = ["#9b2226", "#2a5d84", "#d49b38", "#3d7055", "#ece4d8"];
+    for (let b = 0; b < 5; b++) {
+      box(g, -w * 0.32 + b * 0.044, tierYs[1] + 0.125, 0, 0.034, 0.22, d * 0.64, m(bookCols[b], "fabric"), 0.004);
+    }
+    cyl(g, w * 0.22, tierYs[1] + 0.11, 0, 0.048, 0.06, 0.19, m("#e6dfd3", "stone"), 16);
+
+    // Tier 2: 2 miniature F1 race cars on display plinths
+    box(g, -w * 0.2, tierYs[2] + 0.024, 0, 0.18, 0.022, 0.09, blackMetal, 0.003);
+    box(g, -w * 0.2, tierYs[2] + 0.052, 0, 0.15, 0.03, 0.056, m("#1c2d54", "metal"), 0.006);
+    box(g, w * 0.2, tierYs[2] + 0.024, 0, 0.18, 0.022, 0.09, blackMetal, 0.003);
+    box(g, w * 0.2, tierYs[2] + 0.052, 0, 0.15, 0.03, 0.056, m("#d82626", "metal"), 0.006);
+
+    // Tier 3: glowing Cherenkov atomic orb + potted plant + small figurine
+    const orbMat = patchMaterial(
+      new T.MeshStandardMaterial({ color: 0x38d9ff, emissive: 0x00b4ff, emissiveIntensity: 1.5, roughness: 0.2 }),
+    );
+    cyl(g, -w * 0.22, tierYs[3] + 0.025, 0, 0.045, 0.052, 0.03, brass, 14);
+    addMesh(g, new T.SphereGeometry(0.055, 16, 12), orbMat, -w * 0.22, tierYs[3] + 0.09, 0);
+    cyl(g, w * 0.22, tierYs[3] + 0.06, 0, 0.045, 0.035, 0.09, m("#d8cfc2", "stone"), 14);
+    addMesh(g, new T.SphereGeometry(0.062, 12, 10), m("#3f7848", "fabric"), w * 0.22, tierYs[3] + 0.135, 0);
+    addMesh(g, new T.SphereGeometry(0.038, 12, 10), m("#262830", "metal"), 0.02, tierYs[3] + 0.055, 0.02);
+
+    // Tier 4: F1 helmet collectible + leaning miniature print
+    addMesh(g, new T.SphereGeometry(0.072, 16, 12), m("#d82d2d", "metal"), -w * 0.16, tierYs[4] + 0.085, 0.02);
+    box(g, -w * 0.16, tierYs[4] + 0.092, 0.072, 0.095, 0.036, 0.028, m("#111520", "metal"), 0.005);
+    const miniPrint = box(g, w * 0.18, tierYs[4] + 0.11, -d * 0.14, 0.14, 0.18, 0.015, makeArtMaterial("#4d7894", "f1", patchMaterial), 0.003);
+    miniPrint.rotation.x = -0.22;
+
+    const pt = new T.PointLight(hexInt(accent), 0.55, 3.0, 1.6);
+    pt.userData.lampScale = 0.42;
+    pt.position.set(0, h * 0.62, d * 0.25);
+    g.add(pt);
+    lamps.push(pt);
   } else if (item.type === "custom_glb" && item.modelUrl) {
     const placeholder = box(
       g,
@@ -2684,6 +3006,7 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
 
 const CENTERED_Y_TYPES = new Set([
   "poster",
+  "displate",
   "album_grid",
   "floating_shelf",
   "pegboard",
