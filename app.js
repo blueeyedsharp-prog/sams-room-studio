@@ -135,7 +135,92 @@ function buildClientWledExport(config) {
   };
 }
 
+function bytesToBase64Url(bytes) {
+  let bin = "";
+  const chunk = 8192;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlToBytes(str) {
+  const b64 = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function encodeConfigForUrl(config) {
+  const clean = structuredClone(config);
+  let strippedLocalAssets = false;
+  for (const item of clean.items || []) {
+    if (item.modelUrl && item.modelUrl.startsWith("blob:")) {
+      delete item.modelUrl;
+      strippedLocalAssets = true;
+    }
+    if (item.imageUrl && item.imageUrl.startsWith("data:") && item.imageUrl.length > 4096) {
+      delete item.imageUrl;
+      strippedLocalAssets = true;
+    }
+  }
+  const rawBytes = new TextEncoder().encode(JSON.stringify(clean));
+  if (typeof CompressionStream !== "undefined") {
+    try {
+      const cs = new CompressionStream("deflate-raw");
+      const writer = cs.writable.getWriter();
+      writer.write(rawBytes);
+      writer.close();
+      const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      return { hash: "layout=z." + bytesToBase64Url(compressed), strippedLocalAssets };
+    } catch {
+      // Fallback to raw base64url
+    }
+  }
+  return { hash: "layout=j." + bytesToBase64Url(rawBytes), strippedLocalAssets };
+}
+
+async function decodeConfigFromHash(hashStr) {
+  if (!hashStr || !hashStr.startsWith("#layout=")) return null;
+  const payload = hashStr.slice("#layout=".length);
+  try {
+    let jsonStr;
+    if (payload.startsWith("z.") && typeof DecompressionStream !== "undefined") {
+      const bytes = base64UrlToBytes(payload.slice(2));
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const decompressed = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      jsonStr = new TextDecoder().decode(decompressed);
+    } else if (payload.startsWith("j.")) {
+      jsonStr = new TextDecoder().decode(base64UrlToBytes(payload.slice(2)));
+    } else {
+      return null;
+    }
+    const parsed = JSON.parse(jsonStr);
+    if (parsed && parsed.room && Array.isArray(parsed.items) && Array.isArray(parsed.strips)) {
+      return parsed;
+    }
+  } catch (err) {
+    console.warn("Invalid shared layout hash:", err);
+  }
+  return null;
+}
+
 async function loadInitialConfig() {
+  const shared = await decodeConfigFromHash(window.location.hash);
+  if (shared) {
+    try {
+      const probe = await fetch("./api/config", { method: "HEAD" });
+      state.isLocalServer = probe.ok;
+    } catch {
+      state.isLocalServer = false;
+    }
+    return { config: shared, modeLabel: "Shared layout" };
+  }
+
   try {
     const apiResp = await fetch("./api/config");
     const ctype = apiResp.headers.get("Content-Type") || "";
@@ -1605,7 +1690,26 @@ async function init() {
           <input id="room-trim-col" type="color" value="${room.baseboardColor || "#9b6a3f"}">
         </label>
       </div>
+
+      <div class="card">
+        <div class="card-title"><span>Backup / Publish Config</span></div>
+        <button type="button" id="download-cfg-btn" class="btn-ghost" style="width:100%;">
+          Download room-config.json
+        </button>
+      </div>
     `;
+
+    $("#download-cfg-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.config, null, 2) + "\n"], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "room-config.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
 
     $("#room-closet-open").addEventListener("change", (e) => {
       room.closetOpen = e.target.checked;
@@ -2480,8 +2584,24 @@ async function init() {
     renderStripsPanel();
   });
 
+  $("#share-btn").addEventListener("click", async () => {
+    const btn = $("#share-btn");
+    const { hash, strippedLocalAssets } = await encodeConfigForUrl(state.config);
+    window.history.replaceState(null, "", "#" + hash);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      btn.textContent = strippedLocalAssets ? "Copied (no uploads)" : "Link Copied!";
+    } catch {
+      btn.textContent = "URL Updated!";
+    }
+    setTimeout(() => (btn.textContent = "Share Link"), 2200);
+  });
+
   $("#save-btn").addEventListener("click", saveConfig);
   $("#reset-btn").addEventListener("click", async () => {
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
     if (state.isLocalServer) {
       state.config = await fetch("./api/config").then((r) => r.json());
       setSaveStatus(false, "Saved");
