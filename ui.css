@@ -71,6 +71,17 @@ body {
   flex-shrink: 0;
 }
 
+.preset-select {
+  width: auto !important;
+  padding: 3px 8px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .spacer {
   flex: 1;
 }

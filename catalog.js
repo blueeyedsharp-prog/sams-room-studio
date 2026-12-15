@@ -500,14 +500,14 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial) {
       const variant = Math.abs(
         seedKey.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7),
       );
-      if (seedKey.toLowerCase().includes("hk")) {
+      const lower = seedKey.toLowerCase();
+      if (lower.includes("hk")) {
         const grad = ctx.createLinearGradient(0, 0, 0, 320);
         grad.addColorStop(0, "#10212b");
         grad.addColorStop(0.55, "#234a5d");
         grad.addColorStop(1, "#0a121a");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 256, 320);
-        // Glowing teal wisps & silhouette Knight
         ctx.fillStyle = "rgba(130, 210, 230, 0.25)";
         ctx.beginPath();
         ctx.arc(128, 130, 92, 0, Math.PI * 2);
@@ -519,7 +519,6 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial) {
         ctx.lineTo(150, 175);
         ctx.lineTo(174, 320);
         ctx.fill();
-        // Horns + mask
         ctx.fillStyle = "#edf2f7";
         ctx.beginPath();
         ctx.ellipse(128, 148, 30, 35, 0, 0, Math.PI * 2);
@@ -537,6 +536,134 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial) {
         ctx.ellipse(117, 152, 6, 9, 0, 0, Math.PI * 2);
         ctx.ellipse(139, 152, 6, 9, 0, 0, Math.PI * 2);
         ctx.fill();
+      } else if (lower.includes("f1")) {
+        // Formula 1 telemetry / circuit blueprint poster
+        ctx.fillStyle = "#121622";
+        ctx.fillRect(0, 0, 256, 320);
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+        ctx.lineWidth = 1;
+        for (let g = 24; g < 256; g += 24) {
+          ctx.beginPath();
+          ctx.moveTo(g, 0);
+          ctx.lineTo(g, 320);
+          ctx.stroke();
+        }
+        for (let g = 24; g < 320; g += 24) {
+          ctx.beginPath();
+          ctx.moveTo(0, g);
+          ctx.lineTo(256, g);
+          ctx.stroke();
+        }
+        // Checkered top bar
+        for (let c = 0; c < 12; c++) {
+          ctx.fillStyle = c % 2 === 0 ? "#e6e8ef" : "#e12d2d";
+          ctx.fillRect(20 + c * 18, 22, 18, 10);
+        }
+        // Sweeping race circuit outline
+        ctx.strokeStyle = "#e12d2d";
+        ctx.lineWidth = 10;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(52, 220);
+        ctx.bezierCurveTo(38, 110, 110, 74, 154, 108);
+        ctx.bezierCurveTo(192, 138, 214, 102, 206, 178);
+        ctx.bezierCurveTo(198, 232, 118, 248, 52, 220);
+        ctx.stroke();
+        ctx.strokeStyle = "#f2f4fa";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#f2f4fa";
+        ctx.font = "900 24px Arial, sans-serif";
+        ctx.fillText("F1 // GRAND PRIX", 22, 278);
+        ctx.fillStyle = "#ff823a";
+        ctx.font = "bold 12px monospace";
+        ctx.fillText("LAP TELEMETRY • APEX", 22, 298);
+      } else if (lower.includes("reactor")) {
+        // Cherenkov Blue Nuclear Reactor Core schematic
+        ctx.fillStyle = "#0c1320";
+        ctx.fillRect(0, 0, 256, 320);
+        const glow = ctx.createRadialGradient(128, 140, 12, 128, 140, 115);
+        glow.addColorStop(0, "rgba(0, 212, 255, 0.85)");
+        glow.addColorStop(0.5, "rgba(32, 110, 255, 0.32)");
+        glow.addColorStop(1, "rgba(12, 19, 32, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 256, 320);
+        // Hexagonal fuel assembly lattice
+        ctx.strokeStyle = "#8fe9ff";
+        ctx.lineWidth = 2;
+        const hexPts = [
+          [0, 0],
+          [0, -34],
+          [0, 34],
+          [-30, -17],
+          [-30, 17],
+          [30, -17],
+          [30, 17],
+        ];
+        for (const [hx, hy] of hexPts) {
+          ctx.beginPath();
+          for (let s = 0; s < 6; s++) {
+            const a = (s * Math.PI) / 3;
+            const px = 128 + hx + Math.cos(a) * 16;
+            const py = 140 + hy + Math.sin(a) * 16;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        // Orbital rings
+        ctx.strokeStyle = "rgba(180, 240, 255, 0.45)";
+        ctx.lineWidth = 1.6;
+        for (const rot of [0.5, -0.5]) {
+          ctx.save();
+          ctx.translate(128, 140);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 88, 30, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = "#cdefff";
+        ctx.font = "bold 16px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("CORE // CHERENKOV", 128, 276);
+        ctx.fillStyle = "#5bc8ff";
+        ctx.font = "11px monospace";
+        ctx.fillText("UWNR • THERMAL FLUX", 128, 296);
+      } else if (lower.includes("madison")) {
+        // Minimalist Madison / Lake Mendota sunset print
+        const sky = ctx.createLinearGradient(0, 0, 0, 210);
+        sky.addColorStop(0, "#384664");
+        sky.addColorStop(0.55, "#cf6f4d");
+        sky.addColorStop(1, "#f4b968");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 256, 320);
+        ctx.fillStyle = "#ffe59e";
+        ctx.beginPath();
+        ctx.arc(128, 148, 46, 0, Math.PI * 2);
+        ctx.fill();
+        // Capitol dome silhouette on horizon
+        ctx.fillStyle = "#1c2230";
+        ctx.fillRect(102, 168, 52, 22);
+        ctx.fillRect(116, 146, 24, 24);
+        ctx.beginPath();
+        ctx.arc(128, 146, 12, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(126, 125, 4, 12);
+        ctx.fillRect(0, 186, 256, 16);
+        // Lake Mendota reflection
+        ctx.fillStyle = "#22344d";
+        ctx.fillRect(0, 202, 256, 118);
+        ctx.fillStyle = "rgba(255, 210, 120, 0.45)";
+        for (let y = 210; y < 274; y += 10) {
+          const rw = Math.max(12, 68 - (y - 210));
+          ctx.fillRect(128 - rw / 2, y, rw, 4);
+        }
+        ctx.fillStyle = "#f2e7d5";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("MADISON, WI", 128, 298);
       } else {
         const bg =
           variant % 3 === 0

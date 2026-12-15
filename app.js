@@ -32,6 +32,8 @@ const $ = (sel) => document.querySelector(sel);
 const state = {
   config: null,
   scan: null,
+  presets: {},
+  activePreset: "current",
   isLocalServer: false,
   selectedItemId: null,
   selectedStripId: null,
@@ -209,7 +211,7 @@ async function decodeConfigFromHash(hashStr) {
   return null;
 }
 
-async function loadInitialConfig() {
+async function loadInitialConfig(presets) {
   const shared = await decodeConfigFromHash(window.location.hash);
   if (shared) {
     try {
@@ -218,7 +220,26 @@ async function loadInitialConfig() {
     } catch {
       state.isLocalServer = false;
     }
-    return { config: shared, modeLabel: "Shared layout" };
+    return { config: shared, modeLabel: "Shared layout", presetKey: "current" };
+  }
+
+  const queryPreset = new URLSearchParams(window.location.search).get("preset");
+  if (queryPreset && presets && presets[queryPreset]?.config) {
+    try {
+      const probe = await fetch("./api/config", { method: "HEAD" });
+      state.isLocalServer = probe.ok;
+    } catch {
+      state.isLocalServer = false;
+    }
+    return {
+      config: structuredClone(presets[queryPreset].config),
+      modeLabel: `Preset: ${presets[queryPreset].name}`,
+      presetKey: queryPreset,
+    };
+  }
+  if (queryPreset === "current") {
+    const staticResp = await fetch("./room-config.json");
+    return { config: await staticResp.json(), modeLabel: "Current Room", presetKey: "current" };
   }
 
   try {
@@ -226,7 +247,7 @@ async function loadInitialConfig() {
     const ctype = apiResp.headers.get("Content-Type") || "";
     if (apiResp.ok && ctype.includes("application/json")) {
       state.isLocalServer = true;
-      return { config: await apiResp.json(), modeLabel: "Saved" };
+      return { config: await apiResp.json(), modeLabel: "Saved", presetKey: "current" };
     }
   } catch {
     // Static host without /api/config
@@ -238,7 +259,7 @@ async function loadInitialConfig() {
     if (cached) {
       const parsed = JSON.parse(cached);
       if (parsed && parsed.room && Array.isArray(parsed.items)) {
-        return { config: parsed, modeLabel: "Sandbox (browser saved)" };
+        return { config: parsed, modeLabel: "Sandbox (browser saved)", presetKey: "current" };
       }
     }
   } catch {
@@ -246,19 +267,26 @@ async function loadInitialConfig() {
   }
 
   const staticResp = await fetch("./room-config.json");
-  return { config: await staticResp.json(), modeLabel: "Sandbox mode" };
+  return { config: await staticResp.json(), modeLabel: "Sandbox mode", presetKey: "current" };
 }
 
 async function init() {
   const viewport = $("#viewport");
-  const [{ config, modeLabel }, scanResp] = await Promise.all([
-    loadInitialConfig(),
+  const [scanResp, presetsResp] = await Promise.all([
     fetch("./room-scan.json"),
+    fetch("./presets.json"),
   ]);
-  state.config = config;
   state.scan = scanResp.ok ? await scanResp.json() : null;
+  state.presets = presetsResp.ok ? await presetsResp.json() : {};
+
+  const { config, modeLabel, presetKey } = await loadInitialConfig(state.presets);
+  state.config = config;
+  state.activePreset = presetKey;
   state.selectedItemId = state.config.items[0]?.id ?? null;
   state.selectedStripId = state.config.strips[0]?.id ?? null;
+
+  const presetSel = $("#preset-select");
+  if (presetSel) presetSel.value = state.activePreset;
 
   setSaveStatus(false, modeLabel);
   if (!state.isLocalServer) {
@@ -1648,6 +1676,28 @@ async function init() {
 
     panel.innerHTML = `
       <div class="card">
+        <div class="card-title"><span>Personalized Room Makeovers</span></div>
+        <div class="list-item ${state.activePreset === "current" ? "selected" : ""}" data-preset-pick="current">
+          <div>
+            <div style="font-weight:600;">Current Room (1:1 Scan)</div>
+            <div class="muted">Your actual room setup as scanned</div>
+          </div>
+        </div>
+        ${Object.entries(state.presets)
+          .map(
+            ([key, p]) => `
+          <div class="list-item ${state.activePreset === key ? "selected" : ""}" data-preset-pick="${key}">
+            <div>
+              <div style="font-weight:600;">${p.name}</div>
+              <div class="muted">${p.subtitle}</div>
+            </div>
+          </div>
+        `,
+          )
+          .join("")}
+      </div>
+
+      <div class="card">
         <div class="card-title">
           <span>1:1 LiDAR Scan Geometry</span>
           <span class="status-pill">Project-2612141436</span>
@@ -1711,6 +1761,9 @@ async function init() {
       URL.revokeObjectURL(url);
     });
 
+    for (const row of panel.querySelectorAll("[data-preset-pick]")) {
+      row.addEventListener("click", () => applyPreset(row.dataset.presetPick));
+    }
     $("#room-closet-open").addEventListener("change", (e) => {
       room.closetOpen = e.target.checked;
       setSaveStatus(true);
@@ -2582,6 +2635,43 @@ async function init() {
     renderRoomPanel();
     renderDecorPanel();
     renderStripsPanel();
+  });
+
+  async function applyPreset(presetKey) {
+    let nextConfig;
+    let label;
+    if (presetKey !== "current" && state.presets[presetKey]?.config) {
+      nextConfig = structuredClone(state.presets[presetKey].config);
+      label = `Preset: ${state.presets[presetKey].name}`;
+    } else {
+      presetKey = "current";
+      const res = await fetch("./room-config.json");
+      nextConfig = await res.json();
+      label = "Current Room";
+    }
+    state.config = nextConfig;
+    state.activePreset = presetKey;
+    state.selectedItemId = state.config.items[0]?.id ?? null;
+    state.selectedStripId = state.config.strips[0]?.id ?? null;
+
+    const url = new URL(window.location.href);
+    url.hash = "";
+    if (presetKey === "current") url.searchParams.delete("preset");
+    else url.searchParams.set("preset", presetKey);
+    window.history.replaceState(null, "", url.toString());
+
+    const selEl = $("#preset-select");
+    if (selEl) selEl.value = presetKey;
+    syncUnitsBtn();
+    rebuildRoom();
+    rebuildItems();
+    rebuildStrips();
+    renderAllPanels();
+    setSaveStatus(false, label);
+  }
+
+  $("#preset-select")?.addEventListener("change", (e) => {
+    applyPreset(e.target.value);
   });
 
   $("#share-btn").addEventListener("click", async () => {
