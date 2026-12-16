@@ -3,3 +3,7 @@ __pycache__/
 *.tmp
 *.blend1
 three.js.gz
+private/
+*takeout*
+*MyActivity*
+*.zip

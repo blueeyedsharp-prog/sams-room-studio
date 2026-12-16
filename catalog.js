@@ -200,6 +200,66 @@ export const CATALOG = [
     accent: "#181a20",
     wallMounted: false,
   },
+  {
+    type: "collector_cabinet",
+    category: "Furniture",
+    label: "Glass LED Showcase",
+    w: 0.78,
+    h: 1.68,
+    d: 0.38,
+    y: 0.0,
+    color: "#181a22",
+    accent: "#00e5ff",
+    wallMounted: false,
+  },
+  {
+    type: "round_coffee_table",
+    category: "Furniture",
+    label: "Round Coffee Table",
+    w: 0.76,
+    h: 0.38,
+    d: 0.76,
+    y: 0.0,
+    color: "#6e4b34",
+    accent: "#181a22",
+    wallMounted: false,
+  },
+  {
+    type: "lounge_sofa",
+    category: "Furniture",
+    label: "Compact Loveseat",
+    w: 1.36,
+    h: 0.78,
+    d: 0.76,
+    y: 0.0,
+    color: "#2a2e3a",
+    accent: "#e06d44",
+    wallMounted: false,
+  },
+  {
+    type: "synth_rack",
+    category: "Furniture",
+    label: "Synth & Audio Rack",
+    w: 0.78,
+    h: 0.92,
+    d: 0.42,
+    y: 0.0,
+    color: "#181a22",
+    accent: "#00e5ff",
+    wallMounted: false,
+  },
+  {
+    type: "arcade_cab",
+    category: "Furniture",
+    label: "Mini Arcade Cabinet",
+    w: 0.56,
+    h: 1.54,
+    d: 0.56,
+    y: 0.0,
+    color: "#181a24",
+    accent: "#ff2a85",
+    wallMounted: false,
+  },
 
   // Wall Decor
   {
@@ -406,6 +466,54 @@ export const CATALOG = [
     accent: "#8c6142",
     wallMounted: true,
   },
+  {
+    type: "tcg_frame",
+    category: "Wall Decor",
+    label: "Graded TCG Card Frame",
+    w: 0.62,
+    h: 0.5,
+    d: 0.045,
+    y: 1.52,
+    color: "#14161e",
+    accent: "#eab308",
+    wallMounted: true,
+  },
+  {
+    type: "f1_shelf",
+    category: "Wall Decor",
+    label: "F1 Motorsport Shelf",
+    w: 0.76,
+    h: 0.24,
+    d: 0.22,
+    y: 1.54,
+    color: "#181b22",
+    accent: "#00d2be",
+    wallMounted: true,
+  },
+  {
+    type: "layered_curtains",
+    category: "Wall Decor",
+    label: "Layered Pleated Curtains",
+    w: 1.84,
+    h: 2.05,
+    d: 0.16,
+    y: 0.16,
+    color: "#232734",
+    accent: "#181a22",
+    wallMounted: true,
+  },
+  {
+    type: "katana_rack",
+    category: "Wall Decor",
+    label: "Neon Display Blade Rack",
+    w: 0.86,
+    h: 0.48,
+    d: 0.12,
+    y: 1.54,
+    color: "#14161e",
+    accent: "#ff2a85",
+    wallMounted: true,
+  },
 
   // Lighting & Tech
   {
@@ -588,6 +696,18 @@ export const CATALOG = [
     y: 0.0,
     color: "#8f2626",
     accent: "#1e2026",
+    wallMounted: false,
+  },
+  {
+    type: "bonsai_stand",
+    category: "Floor & Plants",
+    label: "Halo Bonsai Stand",
+    w: 0.46,
+    h: 0.98,
+    d: 0.46,
+    y: 0.0,
+    color: "#6e4b34",
+    accent: "#ffcf86",
     wallMounted: false,
   },
 ];
@@ -1093,6 +1213,194 @@ function makeArtMaterial(accentHex, seedKey, patchMaterial, extraProps = null) {
         ctx.fillStyle = "#ff2a85";
         ctx.font = "bold 10px monospace";
         ctx.fillText("CHROME // OVERDRIVE", 128, 304);
+      } else if (lower.includes("porsche") || lower.includes("911")) {
+        // Classic 1985 911 Turbo Displate: midnight asphalt + sunset racing stripes + whale-tail silhouette
+        const sky = ctx.createLinearGradient(0, 0, 0, 320);
+        sky.addColorStop(0, "#0b0e18");
+        sky.addColorStop(0.58, "#1b1f30");
+        sky.addColorStop(1, "#090b12");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 256, 320);
+
+        // Diagonal classic motorsport sunset stripes
+        for (const [oy, col] of [
+          [54, "#d92638"],
+          [72, "#f06a2b"],
+          [90, "#f5b82e"],
+        ]) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(0, oy + 26);
+          ctx.lineTo(256, oy - 22);
+          ctx.lineTo(256, oy - 8);
+          ctx.lineTo(0, oy + 40);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Classic widebody 911 Turbo rear-3/4 silhouette & whale-tail spoiler
+        ctx.fillStyle = "#0e1017";
+        ctx.beginPath();
+        ctx.moveTo(28, 198);
+        ctx.lineTo(44, 162);
+        ctx.lineTo(78, 148);
+        ctx.quadraticCurveTo(126, 120, 174, 146);
+        ctx.lineTo(212, 152);
+        ctx.lineTo(226, 176);
+        ctx.lineTo(228, 206);
+        ctx.lineTo(26, 206);
+        ctx.closePath();
+        ctx.fill();
+        // Whale-tail spoiler lip
+        ctx.fillStyle = "#181c28";
+        ctx.fillRect(178, 140, 44, 10);
+        // Full-width glowing red tail-light bar
+        ctx.fillStyle = "#ff2438";
+        ctx.fillRect(184, 172, 40, 9);
+        ctx.fillStyle = "#ff99a4";
+        ctx.fillRect(190, 175, 28, 3);
+        // Deep-dish Fuchs wheels
+        for (const wx of [76, 184]) {
+          ctx.fillStyle = "#161922";
+          ctx.beginPath();
+          ctx.arc(wx, 206, 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#d5dde8";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(wx, 206, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#080a10";
+        ctx.fillRect(0, 244, 256, 76);
+        ctx.fillStyle = "#f4f6fa";
+        ctx.textAlign = "center";
+        ctx.font = "900 32px Arial, Helvetica, sans-serif";
+        ctx.fillText("911 TURBO", 128, 280);
+        ctx.fillStyle = "#f5b82e";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("STUTTGART // 1985 AIR-COOLED", 128, 303);
+      } else if (lower.includes("petronas") || lower.includes("f1petronas")) {
+        // Silver-Arrows / Carbon F1 Aero Displate
+        ctx.fillStyle = "#0b0e13";
+        ctx.fillRect(0, 0, 256, 320);
+        // Subtle carbon weave diagonal hatch
+        ctx.strokeStyle = "rgba(255,255,255,0.05)";
+        ctx.lineWidth = 2;
+        for (let i = -320; i < 320; i += 14) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 256, 256);
+          ctx.stroke();
+        }
+        // Petronas teal & silver speed slashes
+        ctx.fillStyle = "#00d2be";
+        ctx.beginPath();
+        ctx.moveTo(0, 42);
+        ctx.lineTo(256, 14);
+        ctx.lineTo(256, 30);
+        ctx.lineTo(0, 58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#c8d2de";
+        ctx.beginPath();
+        ctx.moveTo(0, 62);
+        ctx.lineTo(256, 34);
+        ctx.lineTo(256, 40);
+        ctx.lineTo(0, 68);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top-down modern F1 race car silhouette
+        ctx.fillStyle = "#d4dce6";
+        ctx.beginPath();
+        ctx.moveTo(128, 56);
+        ctx.lineTo(140, 108);
+        ctx.lineTo(158, 152);
+        ctx.lineTo(146, 212);
+        ctx.lineTo(110, 212);
+        ctx.lineTo(98, 152);
+        ctx.lineTo(116, 108);
+        ctx.closePath();
+        ctx.fill();
+        // Front wing, rear wing & teal sidepod stripes
+        ctx.fillStyle = "#00d2be";
+        ctx.fillRect(82, 68, 92, 12);
+        ctx.fillRect(92, 212, 72, 14);
+        ctx.fillRect(104, 134, 8, 56);
+        ctx.fillRect(144, 134, 8, 56);
+        // 4 wide slick tires
+        ctx.fillStyle = "#141820";
+        for (const [tx, ty] of [[78, 86], [160, 86], [76, 180], [162, 180]]) {
+          ctx.fillRect(tx, ty, 18, 34);
+        }
+        ctx.fillStyle = "#07090d";
+        ctx.fillRect(0, 244, 256, 76);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f4f7fb";
+        ctx.font = "900 28px Arial, Helvetica, sans-serif";
+        ctx.fillText("GRAND PRIX", 128, 280);
+        ctx.fillStyle = "#00d2be";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("CARBON AERO // SECTOR TELEMETRY", 128, 303);
+      } else if (lower.includes("persona")) {
+        // High-contrast crimson/black/white pop-art graphic Displate
+        ctx.fillStyle = "#d91628";
+        ctx.fillRect(0, 0, 256, 320);
+        // Jagged black comic shards & halftone dots
+        ctx.fillStyle = "#0b0b0e";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(168, 0);
+        ctx.lineTo(94, 146);
+        ctx.lineTo(0, 96);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(256, 120);
+        ctx.lineTo(148, 248);
+        ctx.lineTo(256, 260);
+        ctx.closePath();
+        ctx.fill();
+        // Bold white slanted graphic diamond & stylized phantom mask silhouette
+        ctx.save();
+        ctx.translate(128, 134);
+        ctx.rotate(-0.14);
+        ctx.fillStyle = "#f8f9fc";
+        ctx.beginPath();
+        ctx.moveTo(0, -68);
+        ctx.lineTo(74, 0);
+        ctx.lineTo(0, 68);
+        ctx.lineTo(-74, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#0b0b0e";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 48, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f8f9fc";
+        ctx.beginPath();
+        ctx.moveTo(-34, -4);
+        ctx.lineTo(-10, -10);
+        ctx.lineTo(-14, 8);
+        ctx.closePath();
+        ctx.moveTo(34, -4);
+        ctx.lineTo(10, -10);
+        ctx.lineTo(14, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        // Stencil footer band
+        ctx.fillStyle = "#0b0b0e";
+        ctx.fillRect(0, 242, 256, 78);
+        ctx.fillStyle = "#f8f9fc";
+        ctx.textAlign = "center";
+        ctx.font = "900 30px Arial, Helvetica, sans-serif";
+        ctx.fillText("TAKE YOUR", 128, 276);
+        ctx.fillStyle = "#ff293c";
+        ctx.font = "900 24px Arial, Helvetica, sans-serif";
+        ctx.fillText("HEART // 05", 128, 304);
       } else if (lower.includes("hk")) {
         const grad = ctx.createLinearGradient(0, 0, 0, 320);
         grad.addColorStop(0, "#10212b");
@@ -3348,6 +3656,60 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
     box(g, 0, h * 0.84, 0, w * 0.75, h * 0.32, d * 0.8, cabMat, 0.015);
     cyl(g, 0, h * 0.8, d * 0.41, w * 0.22, w * 0.22, 0.012, coneMat, 20).rotation.x = Math.PI / 2;
     cyl(g, 0, h * 0.92, d * 0.41, w * 0.1, w * 0.1, 0.012, brass, 16).rotation.x = Math.PI / 2;
+  } else if (
+    item.type === "collector_cabinet" ||
+    item.type === "tcg_frame" ||
+    item.type === "f1_shelf" ||
+    item.type === "round_coffee_table" ||
+    item.type === "layered_curtains" ||
+    item.type === "lounge_sofa" ||
+    item.type === "synth_rack" ||
+    item.type === "arcade_cab" ||
+    item.type === "katana_rack" ||
+    item.type === "bonsai_stand"
+  ) {
+    const glbSpecs = {
+      collector_cabinet: { url: "./models/sams-collector-cabinet.glb", base: [0.78, 1.68, 0.38], lightY: 1.25, lightInt: 0.9 },
+      tcg_frame:         { url: "./models/sams-tcg-frame.glb",         base: [0.62, 0.50, 0.045], lightY: 0.0, lightInt: 0.45, centered: true },
+      f1_shelf:          { url: "./models/sams-f1-shelf.glb",          base: [0.76, 0.24, 0.22], lightY: -0.05, lightInt: 0.5, centered: true },
+      round_coffee_table:{ url: "./models/sams-coffee-table.glb",      base: [0.76, 0.38, 0.76] },
+      layered_curtains:  { url: "./models/sams-layered-curtains.glb",  base: [1.84, 2.05, 0.16] },
+      lounge_sofa:       { url: "./models/sams-loveseat.glb",          base: [1.36, 0.78, 0.76] },
+      synth_rack:        { url: "./models/sams-synth-rack.glb",        base: [0.78, 0.92, 0.42], lightY: 0.88, lightInt: 0.45 },
+      arcade_cab:        { url: "./models/sams-arcade.glb",            base: [0.56, 1.54, 0.56], lightY: 1.35, lightInt: 0.85 },
+      katana_rack:       { url: "./models/sams-katana-rack.glb",       base: [0.86, 0.48, 0.12], lightY: 0.0, lightInt: 0.65, centered: true },
+      bonsai_stand:      { url: "./models/sams-bonsai-stand.glb",      base: [0.46, 0.98, 0.46], lightY: 0.92, lightInt: 0.75 },
+    };
+    const spec = glbSpecs[item.type];
+    const fb = new T.Group();
+    g.add(fb);
+    box(fb, 0, spec.centered ? 0 : h / 2, 0, w, h, d, m(primary, "metal"), 0.01);
+    if (spec.lightInt) {
+      const pt = new T.PointLight(hexInt(accent), spec.lightInt, 3.8, 1.5);
+      pt.position.set(0, spec.lightY, spec.centered ? d + 0.08 : -d * 0.35);
+      g.add(pt);
+      lamps.push(pt);
+    }
+    if (!item.useProcedural) {
+      attachBlenderGlb(
+        g,
+        fb,
+        spec.url,
+        [w / spec.base[0], h / spec.base[1], d / spec.base[2]],
+        (cloned) => {
+          if (cloned.name === "PrimaryMat") {
+            cloned.color.setHex(hexInt(primary));
+          } else if (cloned.name === "AccentMat") {
+            cloned.color.setHex(hexInt(accent));
+          } else if (cloned.name === "AccentGlow") {
+            cloned.color.setHex(hexInt(accent));
+            cloned.emissive.setHex(hexInt(accent));
+          }
+        },
+        patchMaterial,
+        onModelReady,
+      );
+    }
   } else {
     box(g, 0, h / 2, 0, w, h, d, m(primary, "wood"), 0.015);
   }
@@ -3371,6 +3733,9 @@ const CENTERED_Y_TYPES = new Set([
   "soundbar_tv",
   "display_case",
   "wall_planter",
+  "tcg_frame",
+  "f1_shelf",
+  "katana_rack",
 ]);
 
 export function getItemVerticalBounds(type, h) {

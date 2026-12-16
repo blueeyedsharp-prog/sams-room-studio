@@ -10,7 +10,7 @@ import {
   buildItemMesh,
   getItemVerticalBounds,
   getSpawnTransform,
-} from "./catalog.js?v=20261216d";
+} from "./catalog.js?v=20261216e";
 import {
   createLightingEngine,
   MAX_SEGMENTS,
@@ -335,8 +335,8 @@ async function init() {
   const viewport = $("#viewport");
   const [scanResp, presetsResp, discoverResp] = await Promise.all([
     fetch("./room-scan.json"),
-    fetch("./presets.json?v=20261216d"),
-    fetch("./discover-catalog.json?v=20261216d").catch(() => ({ ok: false })),
+    fetch("./presets.json?v=20261216e"),
+    fetch("./discover-catalog.json?v=20261216e").catch(() => ({ ok: false })),
   ]);
   state.scan = scanResp.ok ? await scanResp.json() : null;
   state.presets = presetsResp.ok ? await presetsResp.json() : {};
@@ -1576,7 +1576,7 @@ async function init() {
     }
     if (tabName === "discover") {
       if (state.discoverItems.length === 0) {
-        fetch("./discover-catalog.json?v=20261216d")
+        fetch("./discover-catalog.json?v=20261216e")
           .then((r) => (r.ok ? r.json() : []))
           .then((arr) => {
             if (Array.isArray(arr) && arr.length > 0) {
@@ -1942,6 +1942,9 @@ async function init() {
                     ["spiderverse", "Spider-Verse Displate"],
                     ["cyberpunk", "Night City 2077 Displate"],
                     ["edgerunner", "Edgerunner Yellow Displate"],
+                    ["porsche911", "Classic 911 Turbo Displate"],
+                    ["f1petronas", "Petronas Carbon F1 Displate"],
+                    ["persona", "Phantom Crimson Graphic Displate"],
                     ["hk", "Hollow Knight"],
                     ["f1", "F1 Grand Prix Telemetry"],
                     ["reactor", "Nuclear Reactor Core"],
