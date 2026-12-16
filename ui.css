@@ -339,18 +339,19 @@ button {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
 
 .tab {
-  padding: 11px 6px;
+  padding: 11px 4px;
   border-radius: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
   border-bottom: 2px solid transparent;
+  white-space: nowrap;
 }
 
 .tab:hover {
@@ -578,4 +579,195 @@ input[type="range"] {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Discover by Aesthetic tab */
+.discover-search {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.discover-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pill-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.pill-chip:hover {
+  color: var(--text);
+  border-color: #42506d;
+}
+
+.pill-chip.active {
+  background: rgba(106, 164, 255, 0.18);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.discover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.discover-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.discover-card.in-catalog {
+  border-color: rgba(70, 201, 139, 0.45);
+  background: rgba(70, 201, 139, 0.05);
+}
+
+.discover-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.swatch-pair {
+  display: flex;
+  flex-direction: column;
+  width: 16px;
+  height: 30px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.swatch-pair span {
+  flex: 1;
+}
+
+.discover-title-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.discover-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.discover-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.discover-price {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-warm);
+  white-space: nowrap;
+}
+
+.discover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.badge-tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: #c7d1e4;
+  font-size: 10px;
+}
+
+.discover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.discover-actions button,
+.discover-actions a {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.btn-added {
+  background: rgba(70, 201, 139, 0.16);
+  border: 1px solid rgba(70, 201, 139, 0.45);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.catalog-btn-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.catalog-btn-wrap .catalog-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.catalog-rm-btn {
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.catalog-rm-btn:hover {
+  color: var(--danger);
+  border-color: rgba(240, 101, 101, 0.45);
 }

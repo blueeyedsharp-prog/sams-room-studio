@@ -26,6 +26,62 @@ import {
 const { OrbitControls } = T;
 const FT_PER_M = 3.280839895;
 const STORAGE_KEY = "sams-room-studio-config-v1";
+const CUSTOM_CATALOG_KEY = "sams-room-studio-custom-catalog-v1";
+
+const DISCOVER_AESTHETICS = [
+  ["all", "All Vibes"],
+  ["cyberpunk", "Cyberpunk"],
+  ["cozy", "Cozy Wood"],
+  ["gaming", "Dark Gaming"],
+  ["lofi", "Plant Lo-Fi"],
+  ["minimal", "Minimal Tech"],
+  ["industrial", "Industrial"],
+];
+
+const DISCOVER_CATEGORIES = [
+  "All",
+  "Shelves",
+  "Curtains",
+  "Lighting",
+  "Wall Art",
+  "Rugs",
+  "Furniture",
+  "Plants",
+];
+
+const PRESET_TO_AESTHETIC = {
+  cyberpunk: "cyberpunk",
+  "cozy-wood": "cozy",
+  "dark-gaming": "gaming",
+  "lofi-plants": "lofi",
+};
+
+function escHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadCustomCatalog() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATALOG_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomCatalog(list) {
+  try {
+    localStorage.setItem(CUSTOM_CATALOG_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -33,6 +89,11 @@ const state = {
   config: null,
   scan: null,
   presets: {},
+  discoverItems: [],
+  customCatalog: loadCustomCatalog(),
+  discoverQuery: "",
+  discoverAesthetic: "all",
+  discoverCategory: "All",
   activePreset: "current",
   isLocalServer: false,
   selectedItemId: null,
@@ -272,12 +333,14 @@ async function loadInitialConfig(presets) {
 
 async function init() {
   const viewport = $("#viewport");
-  const [scanResp, presetsResp] = await Promise.all([
+  const [scanResp, presetsResp, discoverResp] = await Promise.all([
     fetch("./room-scan.json"),
     fetch("./presets.json"),
+    fetch("./discover-catalog.json").catch(() => ({ ok: false })),
   ]);
   state.scan = scanResp.ok ? await scanResp.json() : null;
   state.presets = presetsResp.ok ? await presetsResp.json() : {};
+  state.discoverItems = discoverResp.ok ? await discoverResp.json() : [];
 
   const { config, modeLabel, presetKey } = await loadInitialConfig(state.presets);
   state.config = config;
@@ -991,6 +1054,8 @@ async function init() {
       d: def.d,
       color: def.color,
       accent: def.accent,
+      ...(def.artStyle ? { artStyle: def.artStyle } : {}),
+      ...(def.throwColor ? { throwColor: def.throwColor } : {}),
       ...(def.imageUrl ? { imageUrl: def.imageUrl } : {}),
       ...(def.modelUrl ? { modelUrl: def.modelUrl } : {}),
     };
@@ -1950,8 +2015,33 @@ async function init() {
       }
 
       <div class="card">
-        <div class="card-title"><span>Click-to-Place Catalog</span></div>
+        <div class="card-title">
+          <span>Click-to-Place Catalog</span>
+          <button type="button" id="open-discover-btn" class="kelvin-chip">+ Discover Items</button>
+        </div>
         <div class="muted">Click an item below, then click any wall or floor spot in the 3D room.</div>
+        ${
+          state.customCatalog.length > 0
+            ? `
+          <div class="muted" style="margin-top: 4px; color: var(--ok);">Saved from Discover (${state.customCatalog.length})</div>
+          <div class="catalog-grid">
+            ${state.customCatalog
+              .map(
+                (c) => `
+              <div class="catalog-btn-wrap">
+                <button type="button" class="catalog-btn" data-spawn-custom="${escHtml(c.id)}" title="${escHtml(c.subtitle || c.label)}">
+                  <span class="mini-dot" style="background:${escHtml(c.color || "#6aa4ff")}"></span>
+                  <span>+ ${escHtml(c.label)}</span>
+                </button>
+                <button type="button" class="catalog-rm-btn" data-remove-custom="${escHtml(c.id)}" title="Remove from my catalog">&times;</button>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        `
+            : ""
+        }
         ${categories
           .map(
             (cat) => `
@@ -2140,6 +2230,29 @@ async function init() {
         setSaveStatus(true);
         rebuildItems();
         renderDecorPanel();
+      });
+    }
+
+    $("#open-discover-btn")?.addEventListener("click", () => {
+      switchTab("discover");
+      renderDiscoverPanel();
+    });
+
+    for (const btn of panel.querySelectorAll("[data-spawn-custom]")) {
+      btn.addEventListener("click", () => {
+        const def = state.customCatalog.find((c) => c.id === btn.dataset.spawnCustom);
+        if (!def) return;
+        startPlaceMode(def);
+      });
+    }
+
+    for (const btn of panel.querySelectorAll("[data-remove-custom]")) {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.customCatalog = state.customCatalog.filter((c) => c.id !== btn.dataset.removeCustom);
+        saveCustomCatalog(state.customCatalog);
+        renderDecorPanel();
+        renderDiscoverPanel();
       });
     }
 
@@ -2609,9 +2722,312 @@ async function init() {
     });
   }
 
+  function buildGithubSuggestUrl(item) {
+    const cleanEntry = {
+      id: item.id,
+      label: item.label,
+      subtitle: item.subtitle || "",
+      category: item.category || "Furniture",
+      aesthetics: item.aesthetics || ["minimal"],
+      type: item.type,
+      w: item.w,
+      h: item.h,
+      d: item.d,
+      y: item.y ?? 0,
+      color: item.color || "#2a2e38",
+      accent: item.accent || "#6aa4ff",
+      wallMounted: Boolean(item.wallMounted),
+      ...(item.artStyle ? { artStyle: item.artStyle } : {}),
+      ...(item.modelUrl ? { modelUrl: item.modelUrl } : {}),
+    };
+    const title = encodeURIComponent(`Catalog item suggestion: ${item.label}`);
+    const body = encodeURIComponent(
+      `Suggesting this item for Sam's Room Studio catalog:\n\n\`\`\`json\n${JSON.stringify(cleanEntry, null, 2)}\n\`\`\`\n`,
+    );
+    return `https://github.com/blueeyedsharp-prog/sams-room-studio/issues/new?title=${title}&body=${body}`;
+  }
+
+  function isInCustomCatalog(id) {
+    return state.customCatalog.some((c) => c.id === id);
+  }
+
+  function toggleCustomCatalogItem(item) {
+    if (isInCustomCatalog(item.id)) {
+      state.customCatalog = state.customCatalog.filter((c) => c.id !== item.id);
+    } else {
+      state.customCatalog = [
+        ...state.customCatalog,
+        {
+          id: item.id,
+          label: item.label,
+          subtitle: item.subtitle || "",
+          category: item.category || "Furniture",
+          type: item.type,
+          w: item.w,
+          h: item.h,
+          d: item.d,
+          y: item.y ?? 0,
+          color: item.color || "#2b2f3a",
+          accent: item.accent || "#6aa4ff",
+          wallMounted: Boolean(item.wallMounted),
+          ...(item.artStyle ? { artStyle: item.artStyle } : {}),
+          ...(item.throwColor ? { throwColor: item.throwColor } : {}),
+          ...(item.modelUrl ? { modelUrl: item.modelUrl } : {}),
+        },
+      ];
+    }
+    saveCustomCatalog(state.customCatalog);
+    renderDecorPanel();
+  }
+
+  function filterDiscoverItems() {
+    const q = (state.discoverQuery || "").trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    return state.discoverItems.filter((item) => {
+      if (
+        state.discoverAesthetic !== "all" &&
+        !(item.aesthetics || []).includes(state.discoverAesthetic)
+      ) {
+        return false;
+      }
+      if (state.discoverCategory !== "All" && item.category !== state.discoverCategory) {
+        return false;
+      }
+      if (tokens.length === 0) return true;
+      const haystack = [
+        item.label,
+        item.subtitle,
+        item.category,
+        item.type,
+        ...(item.aesthetics || []),
+        ...(item.tags || []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return tokens.every((tok) => haystack.includes(tok));
+    });
+  }
+
+  function renderDiscoverResults() {
+    const host = $("#discover-results");
+    const countEl = $("#discover-count");
+    if (!host) return;
+    const filtered = filterDiscoverItems();
+    if (countEl) {
+      countEl.textContent = `${filtered.length} popular item${filtered.length === 1 ? "" : "s"}`;
+    }
+    const u = unitSuffix();
+    if (filtered.length === 0) {
+      host.innerHTML = `<div class="muted" style="padding: 8px 2px;">No matching items. Try clearing a filter or searching "shelf", "curtains", "displate", or "lamp".</div>`;
+      return;
+    }
+
+    host.innerHTML = filtered
+      .map((item) => {
+        const added = isInCustomCatalog(item.id);
+        const shopUrl = `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(item.shopQuery || item.label)}`;
+        const suggestUrl = buildGithubSuggestUrl(item);
+        const dims = `${toUnit(item.w)}×${toUnit(item.h)}×${toUnit(item.d)} ${u}`;
+        const aesBadges = (item.aesthetics || [])
+          .map((a) => `<span class="badge-tag">${escHtml(a)}</span>`)
+          .join("");
+        return `
+          <div class="discover-card ${added ? "in-catalog" : ""}">
+            <div class="discover-head">
+              <div class="swatch-pair" title="Primary & Accent colors">
+                <span style="background:${escHtml(item.color)}"></span>
+                <span style="background:${escHtml(item.accent)}"></span>
+              </div>
+              <div class="discover-title-col">
+                <div class="discover-title">${escHtml(item.label)}</div>
+                <div class="discover-sub">${escHtml(item.subtitle || "")}</div>
+              </div>
+              ${item.priceHint ? `<span class="discover-price">${escHtml(item.priceHint)}</span>` : ""}
+            </div>
+            <div class="discover-meta">
+              <span class="badge-tag">${escHtml(item.category)}</span>
+              ${aesBadges}
+              <span>• ${dims}</span>
+            </div>
+            <div class="discover-actions">
+              <button type="button" class="${added ? "btn-added" : "btn-primary"}" data-disc-toggle="${escHtml(item.id)}">
+                ${added ? "✓ In Catalog" : "+ Add to Catalog"}
+              </button>
+              <button type="button" class="btn-ghost" data-disc-place="${escHtml(item.id)}">Place Now</button>
+              <a class="btn-ghost" href="${shopUrl}" target="_blank" rel="noopener noreferrer">Shop ↗</a>
+              <a class="btn-ghost" href="${suggestUrl}" target="_blank" rel="noopener noreferrer" title="Open a pre-filled GitHub Issue to add permanently to repo">Suggest ↗</a>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    for (const btn of host.querySelectorAll("[data-disc-toggle]")) {
+      btn.addEventListener("click", () => {
+        const item = state.discoverItems.find((i) => i.id === btn.dataset.discToggle);
+        if (!item) return;
+        toggleCustomCatalogItem(item);
+        renderDiscoverResults();
+      });
+    }
+
+    for (const btn of host.querySelectorAll("[data-disc-place]")) {
+      btn.addEventListener("click", () => {
+        const item = state.discoverItems.find((i) => i.id === btn.dataset.discPlace);
+        if (!item) return;
+        if (!isInCustomCatalog(item.id)) {
+          toggleCustomCatalogItem(item);
+          renderDiscoverResults();
+        }
+        startPlaceMode(item);
+      });
+    }
+  }
+
+  function renderDiscoverPanel() {
+    const panel = $("#panel-discover");
+    if (!panel) return;
+    const presetMatch = PRESET_TO_AESTHETIC[state.activePreset] || null;
+
+    panel.innerHTML = `
+      <div class="card">
+        <div class="card-title">
+          <span>Discover by Aesthetic</span>
+          <span id="discover-count" class="muted"></span>
+        </div>
+        <div class="muted">
+          Search popular shelves, curtains, lamps, rugs &amp; wall art by vibe, then add favorites straight to your catalog or place them in 3D.
+        </div>
+        <input
+          id="discover-search"
+          type="search"
+          class="discover-search"
+          placeholder="Search shelves, curtains, IKEA, cyberpunk, neon, rug..."
+          value="${escHtml(state.discoverQuery)}"
+        />
+        ${
+          presetMatch
+            ? `<div class="chip-row">
+                <button type="button" id="match-preset-vibe" class="kelvin-chip">Match Active Preset (${escHtml(presetMatch)})</button>
+                <button type="button" id="clear-discover-filters" class="kelvin-chip">Reset Filters</button>
+              </div>`
+            : `<div class="chip-row">
+                <button type="button" id="clear-discover-filters" class="kelvin-chip">Reset Filters</button>
+              </div>`
+        }
+        <div class="muted" style="margin-top:2px;">Aesthetic</div>
+        <div class="filter-pills">
+          ${DISCOVER_AESTHETICS.map(
+            ([key, label]) =>
+              `<button type="button" class="pill-chip ${state.discoverAesthetic === key ? "active" : ""}" data-disc-aes="${key}">${label}</button>`,
+          ).join("")}
+        </div>
+        <div class="muted" style="margin-top:2px;">Category</div>
+        <div class="filter-pills">
+          ${DISCOVER_CATEGORIES.map(
+            (cat) =>
+              `<button type="button" class="pill-chip ${state.discoverCategory === cat ? "active" : ""}" data-disc-cat="${cat}">${cat}</button>`,
+          ).join("")}
+        </div>
+      </div>
+
+      <div id="discover-results" class="discover-list"></div>
+
+      <div class="card">
+        <div class="card-title"><span>Add Custom .glb URL to Catalog</span></div>
+        <div class="muted">Paste any public CORS-enabled .glb link (Poly Pizza, GitHub raw, etc.) to add a custom 3D model to your catalog.</div>
+        <label class="field">Item Name
+          <input id="glb-url-name" type="text" placeholder="e.g. Cyberpunk Katana Stand" />
+        </label>
+        <label class="field">Direct .glb URL
+          <input id="glb-url-href" type="url" placeholder="https://.../model.glb" />
+        </label>
+        <div class="row-3">
+          <label class="field">W (m)<input id="glb-url-w" type="number" step="0.05" min="0.05" value="0.6" /></label>
+          <label class="field">H (m)<input id="glb-url-h" type="number" step="0.05" min="0.05" value="0.8" /></label>
+          <label class="field">D (m)<input id="glb-url-d" type="number" step="0.05" min="0.05" value="0.4" /></label>
+        </div>
+        <label class="check-row">
+          <input id="glb-url-wall" type="checkbox" />
+          <span>Wall-mounted item</span>
+        </label>
+        <button type="button" id="glb-url-add-btn" class="btn-primary" style="width:100%;">+ Add 3D Model to My Catalog</button>
+        <div id="glb-url-msg" class="muted"></div>
+      </div>
+    `;
+
+    $("#discover-search").addEventListener("input", (e) => {
+      state.discoverQuery = e.target.value;
+      renderDiscoverResults();
+    });
+
+    $("#match-preset-vibe")?.addEventListener("click", () => {
+      state.discoverAesthetic = presetMatch || "all";
+      renderDiscoverPanel();
+    });
+
+    $("#clear-discover-filters")?.addEventListener("click", () => {
+      state.discoverQuery = "";
+      state.discoverAesthetic = "all";
+      state.discoverCategory = "All";
+      renderDiscoverPanel();
+    });
+
+    for (const btn of panel.querySelectorAll("[data-disc-aes]")) {
+      btn.addEventListener("click", () => {
+        state.discoverAesthetic = btn.dataset.discAes;
+        renderDiscoverPanel();
+      });
+    }
+
+    for (const btn of panel.querySelectorAll("[data-disc-cat]")) {
+      btn.addEventListener("click", () => {
+        state.discoverCategory = btn.dataset.discCat;
+        renderDiscoverPanel();
+      });
+    }
+
+    $("#glb-url-add-btn").addEventListener("click", () => {
+      const label = ($("#glb-url-name").value || "").trim();
+      const modelUrl = ($("#glb-url-href").value || "").trim();
+      const msg = $("#glb-url-msg");
+      if (!label || !/^https?:\/\//i.test(modelUrl)) {
+        msg.textContent = "Enter a name and a valid https:// .glb URL.";
+        return;
+      }
+      const w = Math.max(0.05, Number($("#glb-url-w").value) || 0.6);
+      const h = Math.max(0.05, Number($("#glb-url-h").value) || 0.8);
+      const d = Math.max(0.05, Number($("#glb-url-d").value) || 0.4);
+      const wallMounted = Boolean($("#glb-url-wall").checked);
+      const customEntry = {
+        id: `custom-glb-${Date.now().toString(36)}`,
+        label,
+        subtitle: "Custom .glb URL model",
+        category: "Furniture",
+        type: "custom_glb",
+        modelUrl,
+        w,
+        h,
+        d,
+        y: wallMounted ? 1.45 : 0.0,
+        color: "#6aa4ff",
+        accent: "#00f0ff",
+        wallMounted,
+      };
+      toggleCustomCatalogItem(customEntry);
+      msg.textContent = `Added "${label}" to My Catalog! Click Place in the Decor tab or placing now...`;
+      $("#glb-url-name").value = "";
+      $("#glb-url-href").value = "";
+      startPlaceMode(customEntry);
+    });
+
+    renderDiscoverResults();
+  }
+
   function renderAllPanels() {
     renderRoomPanel();
     renderDecorPanel();
+    renderDiscoverPanel();
     renderStripsPanel();
     renderLightingPanel();
   }
@@ -2738,6 +3154,7 @@ async function init() {
     setSaveStatus(true);
     renderRoomPanel();
     renderDecorPanel();
+    renderDiscoverPanel();
     renderStripsPanel();
   });
 
