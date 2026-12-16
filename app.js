@@ -10,7 +10,7 @@ import {
   buildItemMesh,
   getItemVerticalBounds,
   getSpawnTransform,
-} from "./catalog.js?v=20261216e";
+} from "./catalog.js?v=20261216f";
 import {
   createLightingEngine,
   MAX_SEGMENTS,
@@ -56,6 +56,117 @@ const PRESET_TO_AESTHETIC = {
   "lofi-plants": "lofi",
 };
 
+const POLYHAVEN_CATEGORIES = [
+  ["all", "All Room 3D"],
+  ["furniture", "Furniture"],
+  ["seating", "Seating"],
+  ["table", "Tables"],
+  ["lighting", "Lighting"],
+  ["decorative", "Decor"],
+  ["plants", "Plants"],
+  ["electronics", "Tech"],
+  ["props", "Props"],
+];
+
+const POLYHAVEN_ALLOWED = new Set([
+  "furniture",
+  "seating",
+  "table",
+  "lighting",
+  "decorative",
+  "decor",
+  "plants",
+  "electronics",
+  "props",
+  "appliances",
+  "containers",
+  "office",
+]);
+
+const SCULPTED_3D_TYPES = new Set([
+  "bed",
+  "desk",
+  "chair",
+  "nightstand",
+  "dresser",
+  "turntable_stand",
+  "display_shelf",
+  "desk_lamp",
+  "portable_ac",
+  "air_purifier",
+  "backpack",
+  "collector_cabinet",
+  "tcg_frame",
+  "f1_shelf",
+  "round_coffee_table",
+  "layered_curtains",
+  "lounge_sofa",
+  "synth_rack",
+  "arcade_cab",
+  "katana_rack",
+  "bonsai_stand",
+  "custom_glb",
+]);
+
+function catalogIcon(type, category) {
+  const byType = {
+    bed: "🛏️",
+    desk: "🖥️",
+    chair: "🪑",
+    lounge_sofa: "🛋️",
+    accent_chair: "🪑",
+    beanbag: "🛋️",
+    round_coffee_table: "☕",
+    side_table: "🪵",
+    nightstand: "🗄️",
+    dresser: "🗄️",
+    collector_cabinet: "🏆",
+    display_shelf: "✨",
+    bookshelf: "📚",
+    cube_shelf: "📦",
+    wall_shelf_unit: "📚",
+    floating_shelf: "📏",
+    f1_shelf: "🏎️",
+    tcg_frame: "🃏",
+    katana_rack: "⚔️",
+    synth_rack: "🎹",
+    turntable_stand: "💿",
+    arcade_cab: "🕹️",
+    mini_fridge: "🧊",
+    curtains: "🪟",
+    layered_curtains: "🪟",
+    displate: "🎨",
+    poster: "🖼️",
+    album_grid: "🎵",
+    neon_sign: "⚡",
+    hex_panels: "🔷",
+    wood_slats: "🪵",
+    pegboard: "🔧",
+    mirror: "🪞",
+    standing_mirror: "🪞",
+    soundbar_tv: "📺",
+    floor_lamp: "💡",
+    desk_lamp: "💡",
+    sunset_lamp: "🌅",
+    lava_lamp: "🧪",
+    desk_led_clock: "⏰",
+    rug: "🧶",
+    bonsai_stand: "🪴",
+    tall_plant: "🪴",
+    small_plant: "🌱",
+    plant_stand: "🌿",
+    hanging_vines: "🌿",
+    wall_planter: "🌿",
+    guitar_stand: "🎸",
+    custom_glb: "🧊",
+  };
+  if (byType[type]) return byType[type];
+  if (category === "Wall Decor") return "🖼️";
+  if (category === "Lighting & Tech") return "💡";
+  if (category === "Floor & Plants") return "🪴";
+  return "🪑";
+}
+
 function escHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -91,9 +202,18 @@ const state = {
   presets: {},
   discoverItems: [],
   customCatalog: loadCustomCatalog(),
+  discoverMode: "curated",
   discoverQuery: "",
   discoverAesthetic: "all",
   discoverCategory: "All",
+  polyhavenModels: null,
+  polyhavenLoading: false,
+  polyhavenError: "",
+  polyhavenQuery: "",
+  polyhavenCategory: "all",
+  polyhavenLimit: 24,
+  decorQuery: "",
+  decorCategory: "All",
   activePreset: "current",
   isLocalServer: false,
   selectedItemId: null,
@@ -335,8 +455,8 @@ async function init() {
   const viewport = $("#viewport");
   const [scanResp, presetsResp, discoverResp] = await Promise.all([
     fetch("./room-scan.json"),
-    fetch("./presets.json?v=20261216e"),
-    fetch("./discover-catalog.json?v=20261216e").catch(() => ({ ok: false })),
+    fetch("./presets.json?v=20261216f"),
+    fetch("./discover-catalog.json?v=20261216f").catch(() => ({ ok: false })),
   ]);
   state.scan = scanResp.ok ? await scanResp.json() : null;
   state.presets = presetsResp.ok ? await presetsResp.json() : {};
@@ -1059,6 +1179,8 @@ async function init() {
       ...(def.throwColor ? { throwColor: def.throwColor } : {}),
       ...(def.imageUrl ? { imageUrl: def.imageUrl } : {}),
       ...(def.modelUrl ? { modelUrl: def.modelUrl } : {}),
+      ...(def.polyhavenId ? { polyhavenId: def.polyhavenId } : {}),
+      ...(def.thumbUrl ? { thumbUrl: def.thumbUrl } : {}),
     };
     state.config.items.push(created);
     state.selectedItemId = created.id;
@@ -1576,7 +1698,7 @@ async function init() {
     }
     if (tabName === "discover") {
       if (state.discoverItems.length === 0) {
-        fetch("./discover-catalog.json?v=20261216e")
+        fetch("./discover-catalog.json?v=20261216f")
           .then((r) => (r.ok ? r.json() : []))
           .then((arr) => {
             if (Array.isArray(arr) && arr.length > 0) {
@@ -2034,47 +2156,29 @@ async function init() {
 
       <div class="card">
         <div class="card-title">
-          <span>Click-to-Place Catalog</span>
-          <button type="button" id="open-discover-btn" class="kelvin-chip">+ Discover Items</button>
+          <span>Click-to-Place Catalog (<span id="decor-cat-count">${CATALOG.length + state.customCatalog.length}</span>)</span>
+          <button type="button" id="open-polyhaven-btn" class="kelvin-chip">+ 400+ 3D Models</button>
         </div>
-        <div class="muted">Click an item below, then click any wall or floor spot in the 3D room.</div>
-        ${
-          state.customCatalog.length > 0
-            ? `
-          <div class="muted" style="margin-top: 4px; color: var(--ok);">Saved from Discover (${state.customCatalog.length})</div>
-          <div class="catalog-grid">
-            ${state.customCatalog
-              .map(
-                (c) => `
-              <div class="catalog-btn-wrap">
-                <button type="button" class="catalog-btn" data-spawn-custom="${escHtml(c.id)}" title="${escHtml(c.subtitle || c.label)}">
-                  <span class="mini-dot" style="background:${escHtml(c.color || "#6aa4ff")}"></span>
-                  <span>+ ${escHtml(c.label)}</span>
-                </button>
-                <button type="button" class="catalog-rm-btn" data-remove-custom="${escHtml(c.id)}" title="Remove from my catalog">&times;</button>
-              </div>
-            `,
-              )
-              .join("")}
-          </div>
-        `
-            : ""
-        }
-        ${categories
-          .map(
-            (cat) => `
-          <div class="muted" style="margin-top: 2px;">${cat}</div>
-          <div class="catalog-grid">
-            ${CATALOG.filter((c) => c.category === cat)
-              .map(
-                (c) =>
-                  `<button type="button" class="catalog-btn" data-spawn="${c.type}">+ ${c.label}</button>`,
-              )
-              .join("")}
-          </div>
-        `,
-          )
-          .join("")}
+        <input
+          id="decor-search"
+          type="search"
+          class="discover-search"
+          placeholder="Filter catalog: sofa, arcade, bonsai, curtains, F1..."
+          value="${escHtml(state.decorQuery)}"
+        />
+        <div class="filter-pills">
+          ${[
+            "All",
+            ...(state.customCatalog.length > 0 ? ["Saved"] : []),
+            ...categories,
+          ]
+            .map(
+              (cat) =>
+                `<button type="button" class="pill-chip ${state.decorCategory === cat ? "active" : ""}" data-decor-cat="${escHtml(cat)}">${cat === "Saved" ? `Saved (${state.customCatalog.length})` : cat}</button>`,
+            )
+            .join("")}
+        </div>
+        <div id="decor-catalog-grid" class="decor-catalog-grid"></div>
       </div>
 
       <div class="card">
@@ -2251,36 +2355,104 @@ async function init() {
       });
     }
 
-    $("#open-discover-btn")?.addEventListener("click", () => {
+    $("#open-polyhaven-btn")?.addEventListener("click", () => {
+      state.discoverMode = "polyhaven";
       switchTab("discover");
-      renderDiscoverPanel();
     });
 
-    for (const btn of panel.querySelectorAll("[data-spawn-custom]")) {
-      btn.addEventListener("click", () => {
-        const def = state.customCatalog.find((c) => c.id === btn.dataset.spawnCustom);
-        if (!def) return;
-        startPlaceMode(def);
+    function renderDecorCatalogGrid() {
+      const grid = $("#decor-catalog-grid");
+      const countEl = $("#decor-cat-count");
+      if (!grid) return;
+      const q = (state.decorQuery || "").trim().toLowerCase();
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const u = unitSuffix();
+
+      const combined = [
+        ...state.customCatalog.map((c) => ({ ...c, _isCustom: true, _group: "Saved" })),
+        ...CATALOG.map((c) => ({ ...c, _isCustom: false, _group: c.category })),
+      ].filter((c) => {
+        if (state.decorCategory === "Saved") {
+          if (!c._isCustom) return false;
+        } else if (state.decorCategory !== "All" && c.category !== state.decorCategory) {
+          return false;
+        }
+        if (tokens.length === 0) return true;
+        const hay = `${c.label} ${c.subtitle || ""} ${c.type} ${c.category || ""}`.toLowerCase();
+        return tokens.every((t) => hay.includes(t));
       });
+
+      if (countEl) countEl.textContent = String(combined.length);
+      if (combined.length === 0) {
+        grid.innerHTML = `<div class="muted" style="grid-column:1/-1; padding:6px;">No catalog matches. Try "sofa", "curtains", "F1", or browse 400+ free 3D models in Discover.</div>`;
+        return;
+      }
+
+      grid.innerHTML = combined
+        .map((c) => {
+          const is3d = SCULPTED_3D_TYPES.has(c.type) || Boolean(c.polyhavenId || c.modelUrl);
+          const badge = c.polyhavenId ? "CC0 3D" : is3d ? "3D" : c.wallMounted ? "WALL" : "";
+          const bgGrad = `linear-gradient(135deg, ${escHtml(c.color || "#252936")} 0%, ${escHtml(c.accent || "#3b4459")} 100%)`;
+          const thumbHtml = c.thumbUrl
+            ? `<img src="${escHtml(c.thumbUrl)}" alt="" loading="lazy" />`
+            : `<span class="decor-tile-icon">${catalogIcon(c.type, c.category)}</span>`;
+          const dataAttr = c._isCustom
+            ? `data-spawn-custom="${escHtml(c.id)}"`
+            : `data-spawn="${escHtml(c.type)}"`;
+          return `
+            <div class="decor-tile" role="button" tabindex="0" ${dataAttr} title="Click to place ${escHtml(c.label)}">
+              <div class="decor-tile-thumb" style="background:${bgGrad}">
+                ${thumbHtml}
+                ${badge ? `<span class="decor-tile-badge">${badge}</span>` : ""}
+                ${
+                  c._isCustom
+                    ? `<button type="button" class="decor-tile-rm" data-remove-custom="${escHtml(c.id)}" title="Remove from Saved">&times;</button>`
+                    : ""
+                }
+              </div>
+              <div class="decor-tile-name">${escHtml(c.label)}</div>
+              <div class="decor-tile-dims">${toUnit(c.w)}×${toUnit(c.h)} ${u}${c.wallMounted ? " • Wall" : ""}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      for (const btn of grid.querySelectorAll("[data-spawn-custom]")) {
+        btn.addEventListener("click", () => {
+          const def = state.customCatalog.find((c) => c.id === btn.dataset.spawnCustom);
+          if (def) startPlaceMode(def);
+        });
+      }
+      for (const btn of grid.querySelectorAll("[data-spawn]")) {
+        btn.addEventListener("click", () => {
+          const def = CATALOG.find((c) => c.type === btn.dataset.spawn);
+          if (def) startPlaceMode(def);
+        });
+      }
+      for (const btn of grid.querySelectorAll("[data-remove-custom]")) {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.customCatalog = state.customCatalog.filter((c) => c.id !== btn.dataset.removeCustom);
+          saveCustomCatalog(state.customCatalog);
+          renderDecorPanel();
+          renderDiscoverPanel();
+        });
+      }
     }
 
-    for (const btn of panel.querySelectorAll("[data-remove-custom]")) {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        state.customCatalog = state.customCatalog.filter((c) => c.id !== btn.dataset.removeCustom);
-        saveCustomCatalog(state.customCatalog);
+    $("#decor-search")?.addEventListener("input", (e) => {
+      state.decorQuery = e.target.value;
+      renderDecorCatalogGrid();
+    });
+
+    for (const btn of panel.querySelectorAll("[data-decor-cat]")) {
+      btn.addEventListener("click", () => {
+        state.decorCategory = btn.dataset.decorCat;
         renderDecorPanel();
-        renderDiscoverPanel();
       });
     }
 
-    for (const btn of panel.querySelectorAll("[data-spawn]")) {
-      btn.addEventListener("click", () => {
-        const def = CATALOG.find((c) => c.type === btn.dataset.spawn);
-        if (!def) return;
-        startPlaceMode(def);
-      });
-    }
+    renderDecorCatalogGrid();
 
     for (const row of panel.querySelectorAll("[data-select-item]")) {
       row.addEventListener("click", () => {
@@ -2791,6 +2963,8 @@ async function init() {
           ...(item.artStyle ? { artStyle: item.artStyle } : {}),
           ...(item.throwColor ? { throwColor: item.throwColor } : {}),
           ...(item.modelUrl ? { modelUrl: item.modelUrl } : {}),
+          ...(item.polyhavenId ? { polyhavenId: item.polyhavenId } : {}),
+          ...(item.thumbUrl ? { thumbUrl: item.thumbUrl } : {}),
         },
       ];
     }
@@ -2902,51 +3076,219 @@ async function init() {
     }
   }
 
+  async function ensurePolyhavenModels() {
+    if (state.polyhavenModels || state.polyhavenLoading) return;
+    state.polyhavenLoading = true;
+    state.polyhavenError = "";
+    renderPolyhavenResults();
+    try {
+      const resp = await fetch("https://api.polyhaven.com/assets?t=models");
+      if (!resp.ok) throw new Error(`Poly Haven API returned ${resp.status}`);
+      const raw = await resp.json();
+      const list = [];
+      for (const [id, info] of Object.entries(raw)) {
+        const cats = (info.categories || []).map((c) => String(c).toLowerCase());
+        if (!cats.some((c) => POLYHAVEN_ALLOWED.has(c))) continue;
+        const dims = Array.isArray(info.dimensions) ? info.dimensions : [500, 500, 600];
+        // Poly Haven dimensions are [width_mm, depth_mm, height_mm]
+        const clampM = (mm, fb) =>
+          Number(Math.max(0.12, Math.min(2.1, (Number(mm) || fb) / 1000)).toFixed(2));
+        const w = clampM(dims[0], 500);
+        const d = clampM(dims[1], 500);
+        const h = clampM(dims[2], 600);
+        const niceName = (info.name || id).replace(/_/g, " ");
+        const primaryCat = cats.includes("furniture")
+          ? "Furniture"
+          : cats.includes("lighting")
+            ? "Lighting & Tech"
+            : cats.includes("plants")
+              ? "Floor & Plants"
+              : "Furniture";
+        list.push({
+          id: `ph-${id}`,
+          polyhavenId: id,
+          label: niceName,
+          subtitle: `Poly Haven CC0 • ${cats.slice(0, 2).join(", ")}`,
+          category: primaryCat,
+          phCats: cats,
+          tags: [...cats, ...(info.tags || []).map((t) => String(t).toLowerCase())],
+          downloads: Number(info.download_count) || 0,
+          type: "custom_glb",
+          thumbUrl: `https://cdn.polyhaven.com/asset_img/thumbs/${encodeURIComponent(id)}.png?width=256`,
+          w,
+          h,
+          d,
+          y: 0.0,
+          color: "#4a5568",
+          accent: "#6aa4ff",
+          wallMounted: false,
+        });
+      }
+      list.sort((a, b) => b.downloads - a.downloads);
+      state.polyhavenModels = list;
+    } catch (err) {
+      state.polyhavenError = err.message || "Could not load Poly Haven 3D library.";
+    } finally {
+      state.polyhavenLoading = false;
+      renderPolyhavenResults();
+    }
+  }
+
+  function renderPolyhavenResults() {
+    const host = $("#discover-results");
+    const countEl = $("#discover-count");
+    if (!host) return;
+    if (state.polyhavenLoading) {
+      if (countEl) countEl.textContent = "Loading...";
+      host.innerHTML = `<div class="muted" style="padding:10px 2px;">Loading 400+ photorealistic CC0 3D models from Poly Haven...</div>`;
+      return;
+    }
+    if (state.polyhavenError) {
+      if (countEl) countEl.textContent = "Offline";
+      host.innerHTML = `<div class="muted" style="padding:10px 2px; color: var(--danger);">${escHtml(state.polyhavenError)}</div>`;
+      return;
+    }
+    const all = state.polyhavenModels || [];
+    const q = (state.polyhavenQuery || "").trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const filtered = all.filter((m) => {
+      if (state.polyhavenCategory !== "all" && !m.phCats.includes(state.polyhavenCategory)) {
+        return false;
+      }
+      if (tokens.length === 0) return true;
+      const hay = `${m.label} ${m.polyhavenId} ${m.tags.join(" ")}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    });
+
+    if (countEl) countEl.textContent = `${filtered.length} CC0 3D models`;
+    if (filtered.length === 0) {
+      host.innerHTML = `<div class="muted" style="padding:8px 2px;">No Poly Haven models matched "${escHtml(state.polyhavenQuery)}". Try "chair", "lamp", "plant", "table", "clock", or "camera".</div>`;
+      return;
+    }
+
+    const u = unitSuffix();
+    const shown = filtered.slice(0, state.polyhavenLimit);
+    host.innerHTML = `
+      <div class="ph-grid">
+        ${shown
+          .map((item) => {
+            const added = isInCustomCatalog(item.id);
+            const dims = `${toUnit(item.w)}×${toUnit(item.h)} ${u}`;
+            return `
+              <div class="ph-card ${added ? "in-catalog" : ""}">
+                <img class="ph-thumb" src="${escHtml(item.thumbUrl)}" alt="${escHtml(item.label)}" loading="lazy" />
+                <div class="ph-name" title="${escHtml(item.label)}">${escHtml(item.label)}</div>
+                <div class="ph-dims">${dims}</div>
+                <div class="ph-actions">
+                  <button type="button" class="${added ? "btn-added" : "btn-primary"}" data-ph-toggle="${escHtml(item.id)}">
+                    ${added ? "✓ Saved" : "+ Catalog"}
+                  </button>
+                  <button type="button" class="btn-ghost" data-ph-place="${escHtml(item.id)}">Place 3D</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+      ${
+        filtered.length > shown.length
+          ? `<button type="button" id="ph-load-more" class="btn-ghost" style="width:100%; margin-top:6px;">Load More (${filtered.length - shown.length} remaining)</button>`
+          : ""
+      }
+    `;
+
+    for (const btn of host.querySelectorAll("[data-ph-toggle]")) {
+      btn.addEventListener("click", () => {
+        const item = all.find((i) => i.id === btn.dataset.phToggle);
+        if (!item) return;
+        toggleCustomCatalogItem(item);
+        renderPolyhavenResults();
+      });
+    }
+    for (const btn of host.querySelectorAll("[data-ph-place]")) {
+      btn.addEventListener("click", () => {
+        const item = all.find((i) => i.id === btn.dataset.phPlace);
+        if (!item) return;
+        if (!isInCustomCatalog(item.id)) {
+          toggleCustomCatalogItem(item);
+          renderPolyhavenResults();
+        }
+        startPlaceMode(item);
+      });
+    }
+    $("#ph-load-more")?.addEventListener("click", () => {
+      state.polyhavenLimit += 24;
+      renderPolyhavenResults();
+    });
+  }
+
   function renderDiscoverPanel() {
     const panel = $("#panel-discover");
     if (!panel) return;
     const presetMatch = PRESET_TO_AESTHETIC[state.activePreset] || null;
+    const isPh = state.discoverMode === "polyhaven";
 
     panel.innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>Discover by Aesthetic</span>
+          <span>Discover Furniture &amp; 3D Models</span>
           <span id="discover-count" class="muted"></span>
         </div>
-        <div class="muted">
-          Search popular shelves, curtains, lamps, rugs &amp; wall art by vibe, then add favorites straight to your catalog or place them in 3D.
+        <div class="source-switch">
+          <button type="button" class="source-btn ${!isPh ? "active" : ""}" data-disc-mode="curated">Curated Picks (${state.discoverItems.length})</button>
+          <button type="button" class="source-btn ${isPh ? "active" : ""}" data-disc-mode="polyhaven">Live 3D Library (400+)</button>
         </div>
-        <input
-          id="discover-search"
-          type="search"
-          class="discover-search"
-          placeholder="Search shelves, curtains, IKEA, cyberpunk, neon, rug..."
-          value="${escHtml(state.discoverQuery)}"
-        />
         ${
-          presetMatch
-            ? `<div class="chip-row">
-                <button type="button" id="match-preset-vibe" class="kelvin-chip">Match Active Preset (${escHtml(presetMatch)})</button>
-                <button type="button" id="clear-discover-filters" class="kelvin-chip">Reset Filters</button>
-              </div>`
-            : `<div class="chip-row">
-                <button type="button" id="clear-discover-filters" class="kelvin-chip">Reset Filters</button>
-              </div>`
+          !isPh
+            ? `
+          <div class="muted">
+            Search shelves, curtains, lamps, rugs &amp; wall art by vibe, add favorites to your catalog, or place them directly in 3D.
+          </div>
+          <input
+            id="discover-search"
+            type="search"
+            class="discover-search"
+            placeholder="Search shelves, curtains, IKEA, cyberpunk, F1, rug..."
+            value="${escHtml(state.discoverQuery)}"
+          />
+          <div class="chip-row">
+            ${presetMatch ? `<button type="button" id="match-preset-vibe" class="kelvin-chip">Match Active Preset (${escHtml(presetMatch)})</button>` : ""}
+            <button type="button" id="clear-discover-filters" class="kelvin-chip">Reset Filters</button>
+          </div>
+          <div class="muted" style="margin-top:2px;">Aesthetic</div>
+          <div class="filter-pills">
+            ${DISCOVER_AESTHETICS.map(
+              ([key, label]) =>
+                `<button type="button" class="pill-chip ${state.discoverAesthetic === key ? "active" : ""}" data-disc-aes="${key}">${label}</button>`,
+            ).join("")}
+          </div>
+          <div class="muted" style="margin-top:2px;">Category</div>
+          <div class="filter-pills">
+            ${DISCOVER_CATEGORIES.map(
+              (cat) =>
+                `<button type="button" class="pill-chip ${state.discoverCategory === cat ? "active" : ""}" data-disc-cat="${cat}">${cat}</button>`,
+            ).join("")}
+          </div>
+        `
+            : `
+          <div class="muted">
+            Live photorealistic CC0 3D models streamed directly from <strong>Poly Haven</strong> — click <strong>Place 3D</strong> to drop any item straight into your room!
+          </div>
+          <input
+            id="ph-search"
+            type="search"
+            class="discover-search"
+            placeholder="Search 400+ 3D models: chair, lamp, sofa, plant, table..."
+            value="${escHtml(state.polyhavenQuery)}"
+          />
+          <div class="filter-pills">
+            ${POLYHAVEN_CATEGORIES.map(
+              ([key, label]) =>
+                `<button type="button" class="pill-chip ${state.polyhavenCategory === key ? "active" : ""}" data-ph-cat="${key}">${label}</button>`,
+            ).join("")}
+          </div>
+        `
         }
-        <div class="muted" style="margin-top:2px;">Aesthetic</div>
-        <div class="filter-pills">
-          ${DISCOVER_AESTHETICS.map(
-            ([key, label]) =>
-              `<button type="button" class="pill-chip ${state.discoverAesthetic === key ? "active" : ""}" data-disc-aes="${key}">${label}</button>`,
-          ).join("")}
-        </div>
-        <div class="muted" style="margin-top:2px;">Category</div>
-        <div class="filter-pills">
-          ${DISCOVER_CATEGORIES.map(
-            (cat) =>
-              `<button type="button" class="pill-chip ${state.discoverCategory === cat ? "active" : ""}" data-disc-cat="${cat}">${cat}</button>`,
-          ).join("")}
-        </div>
       </div>
 
       <div id="discover-results" class="discover-list"></div>
@@ -2974,35 +3316,58 @@ async function init() {
       </div>
     `;
 
-    $("#discover-search").addEventListener("input", (e) => {
-      state.discoverQuery = e.target.value;
-      renderDiscoverResults();
-    });
-
-    $("#match-preset-vibe")?.addEventListener("click", () => {
-      state.discoverAesthetic = presetMatch || "all";
-      renderDiscoverPanel();
-    });
-
-    $("#clear-discover-filters")?.addEventListener("click", () => {
-      state.discoverQuery = "";
-      state.discoverAesthetic = "all";
-      state.discoverCategory = "All";
-      renderDiscoverPanel();
-    });
-
-    for (const btn of panel.querySelectorAll("[data-disc-aes]")) {
+    for (const btn of panel.querySelectorAll("[data-disc-mode]")) {
       btn.addEventListener("click", () => {
-        state.discoverAesthetic = btn.dataset.discAes;
+        state.discoverMode = btn.dataset.discMode;
         renderDiscoverPanel();
       });
     }
 
-    for (const btn of panel.querySelectorAll("[data-disc-cat]")) {
-      btn.addEventListener("click", () => {
-        state.discoverCategory = btn.dataset.discCat;
+    if (!isPh) {
+      $("#discover-search")?.addEventListener("input", (e) => {
+        state.discoverQuery = e.target.value;
+        renderDiscoverResults();
+      });
+
+      $("#match-preset-vibe")?.addEventListener("click", () => {
+        state.discoverAesthetic = presetMatch || "all";
         renderDiscoverPanel();
       });
+
+      $("#clear-discover-filters")?.addEventListener("click", () => {
+        state.discoverQuery = "";
+        state.discoverAesthetic = "all";
+        state.discoverCategory = "All";
+        renderDiscoverPanel();
+      });
+
+      for (const btn of panel.querySelectorAll("[data-disc-aes]")) {
+        btn.addEventListener("click", () => {
+          state.discoverAesthetic = btn.dataset.discAes;
+          renderDiscoverPanel();
+        });
+      }
+
+      for (const btn of panel.querySelectorAll("[data-disc-cat]")) {
+        btn.addEventListener("click", () => {
+          state.discoverCategory = btn.dataset.discCat;
+          renderDiscoverPanel();
+        });
+      }
+    } else {
+      $("#ph-search")?.addEventListener("input", (e) => {
+        state.polyhavenQuery = e.target.value;
+        state.polyhavenLimit = 24;
+        renderPolyhavenResults();
+      });
+
+      for (const btn of panel.querySelectorAll("[data-ph-cat]")) {
+        btn.addEventListener("click", () => {
+          state.polyhavenCategory = btn.dataset.phCat;
+          state.polyhavenLimit = 24;
+          renderDiscoverPanel();
+        });
+      }
     }
 
     $("#glb-url-add-btn").addEventListener("click", () => {
@@ -3033,13 +3398,18 @@ async function init() {
         wallMounted,
       };
       toggleCustomCatalogItem(customEntry);
-      msg.textContent = `Added "${label}" to My Catalog! Click Place in the Decor tab or placing now...`;
+      msg.textContent = `Added "${label}" to My Catalog! Placing now...`;
       $("#glb-url-name").value = "";
       $("#glb-url-href").value = "";
       startPlaceMode(customEntry);
     });
 
-    renderDiscoverResults();
+    if (isPh) {
+      if (!state.polyhavenModels) ensurePolyhavenModels();
+      else renderPolyhavenResults();
+    } else {
+      renderDiscoverResults();
+    }
   }
 
   function renderAllPanels() {

@@ -715,6 +715,7 @@ export const CATALOG = [
 const artCache = new Map();
 const customImageCache = new Map();
 const glbTemplateCache = new Map();
+const polyhavenTemplateCache = new Map();
 let sharedGltfLoader = null;
 
 function loadCachedGlb(url) {
@@ -728,6 +729,50 @@ function loadCachedGlb(url) {
     );
   }
   return glbTemplateCache.get(url);
+}
+
+function loadPolyhavenModel(polyhavenId) {
+  if (!polyhavenTemplateCache.has(polyhavenId)) {
+    if (!sharedGltfLoader) sharedGltfLoader = new T.GLTFLoader();
+    const promise = (async () => {
+      const filesResp = await fetch(`https://api.polyhaven.com/files/${encodeURIComponent(polyhavenId)}`);
+      if (!filesResp.ok) throw new Error(`Poly Haven files lookup failed (${filesResp.status})`);
+      const files = await filesResp.json();
+      const gltfSection = files.gltf || {};
+      const resObj = gltfSection["1k"]?.gltf || gltfSection["2k"]?.gltf || Object.values(gltfSection)[0]?.gltf;
+      if (!resObj?.url) throw new Error(`No glTF available for ${polyhavenId}`);
+      const includeMap = resObj.include || {};
+      const gltfResp = await fetch(resObj.url);
+      if (!gltfResp.ok) throw new Error(`Poly Haven glTF download failed (${gltfResp.status})`);
+      const gltfJson = await gltfResp.json();
+      const remapUri = (uri) => {
+        if (!uri || /^https?:|^data:/i.test(uri)) return uri;
+        if (includeMap[uri]?.url) return includeMap[uri].url;
+        const clean = uri.replace(/^\.\//, "");
+        if (includeMap[clean]?.url) return includeMap[clean].url;
+        const baseName = clean.split("/").pop();
+        for (const [k, v] of Object.entries(includeMap)) {
+          if (k.endsWith(baseName) && v?.url) return v.url;
+        }
+        return uri;
+      };
+      if (Array.isArray(gltfJson.buffers)) {
+        for (const b of gltfJson.buffers) {
+          if (b.uri) b.uri = remapUri(b.uri);
+        }
+      }
+      if (Array.isArray(gltfJson.images)) {
+        for (const im of gltfJson.images) {
+          if (im.uri) im.uri = remapUri(im.uri);
+        }
+      }
+      return await new Promise((resolve, reject) => {
+        sharedGltfLoader.parse(JSON.stringify(gltfJson), "", (gltf) => resolve(gltf.scene), reject);
+      });
+    })();
+    polyhavenTemplateCache.set(polyhavenId, promise);
+  }
+  return polyhavenTemplateCache.get(polyhavenId);
 }
 
 function attachBlenderGlb(
@@ -3484,7 +3529,7 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
         onModelReady,
       );
     }
-  } else if (item.type === "custom_glb" && item.modelUrl) {
+  } else if (item.type === "custom_glb" && (item.modelUrl || item.polyhavenId)) {
     const placeholder = box(
       g,
       0,
@@ -3502,78 +3547,88 @@ export function buildItemMesh(item, surface, patchMaterial, onModelReady = null)
         }),
       ),
     );
-    if (!sharedGltfLoader) sharedGltfLoader = new T.GLTFLoader();
-    sharedGltfLoader.load(
-      item.modelUrl,
-      (gltf) => {
-        g.remove(placeholder);
-        placeholder.geometry.dispose();
-        placeholder.material.dispose();
+    const mountLoadedModel = (model) => {
+      if (!g.parent) return;
+      g.remove(placeholder);
+      placeholder.geometry.dispose();
+      placeholder.material.dispose();
 
-        const model = gltf.scene;
-        model.updateMatrixWorld(true);
+      model.updateMatrixWorld(true);
 
-        // Compute bounds manually using Vector3 (Box3 is not exported by ./three.js)
-        let minX = Infinity,
-          minY = Infinity,
-          minZ = Infinity;
-        let maxX = -Infinity,
-          maxY = -Infinity,
-          maxZ = -Infinity;
-        const corner = new T.Vector3();
+      // Compute bounds manually using Vector3 (Box3 is not exported by ./three.js)
+      let minX = Infinity,
+        minY = Infinity,
+        minZ = Infinity;
+      let maxX = -Infinity,
+        maxY = -Infinity,
+        maxZ = -Infinity;
+      const corner = new T.Vector3();
 
-        model.traverse((obj) => {
-          if (!obj.isMesh || !obj.geometry) return;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-          if (Array.isArray(obj.material)) {
-            obj.material = obj.material.map((matItem) => patchMaterial(matItem));
-          } else if (obj.material) {
-            obj.material = patchMaterial(obj.material);
-          }
-          if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
-          const bb = obj.geometry.boundingBox;
-          if (!bb) return;
-          for (const bx of [bb.min.x, bb.max.x]) {
-            for (const by of [bb.min.y, bb.max.y]) {
-              for (const bz of [bb.min.z, bb.max.z]) {
-                corner.set(bx, by, bz).applyMatrix4(obj.matrixWorld);
-                if (corner.x < minX) minX = corner.x;
-                if (corner.y < minY) minY = corner.y;
-                if (corner.z < minZ) minZ = corner.z;
-                if (corner.x > maxX) maxX = corner.x;
-                if (corner.y > maxY) maxY = corner.y;
-                if (corner.z > maxZ) maxZ = corner.z;
-              }
+      model.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map((matItem) => patchMaterial(matItem.clone()));
+        } else if (obj.material) {
+          obj.material = patchMaterial(obj.material.clone());
+        }
+        if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+        const bb = obj.geometry.boundingBox;
+        if (!bb) return;
+        for (const bx of [bb.min.x, bb.max.x]) {
+          for (const by of [bb.min.y, bb.max.y]) {
+            for (const bz of [bb.min.z, bb.max.z]) {
+              corner.set(bx, by, bz).applyMatrix4(obj.matrixWorld);
+              if (corner.x < minX) minX = corner.x;
+              if (corner.y < minY) minY = corner.y;
+              if (corner.z < minZ) minZ = corner.z;
+              if (corner.x > maxX) maxX = corner.x;
+              if (corner.y > maxY) maxY = corner.y;
+              if (corner.z > maxZ) maxZ = corner.z;
             }
           }
-        });
-
-        if (Number.isFinite(minX)) {
-          const curW = Math.max(0.001, maxX - minX);
-          const curH = Math.max(0.001, maxY - minY);
-          const curD = Math.max(0.001, maxZ - minZ);
-          const scale = h / curH;
-          model.scale.setScalar(scale);
-          model.position.set(
-            -((minX + maxX) / 2) * scale,
-            -minY * scale,
-            -((minZ + maxZ) / 2) * scale,
-          );
-          g.userData.loadedBounds = {
-            w: Number((curW * scale).toFixed(2)),
-            h: Number((curH * scale).toFixed(2)),
-            d: Number((curD * scale).toFixed(2)),
-          };
         }
-        g.add(model);
-        if (onModelReady) onModelReady(g);
-      },
-      undefined,
-      (err) => {
-        console.error("GLB load failed:", err);
-      },
-    );
+      });
+
+      if (Number.isFinite(minX)) {
+        const curW = Math.max(0.001, maxX - minX);
+        const curH = Math.max(0.001, maxY - minY);
+        const curD = Math.max(0.001, maxZ - minZ);
+        const scale = h / curH;
+        model.scale.setScalar(scale);
+        model.position.set(
+          -((minX + maxX) / 2) * scale,
+          -minY * scale,
+          -((minZ + maxZ) / 2) * scale,
+        );
+        g.userData.loadedBounds = {
+          w: Number((curW * scale).toFixed(2)),
+          h: Number((curH * scale).toFixed(2)),
+          d: Number((curD * scale).toFixed(2)),
+        };
+      }
+      g.add(model);
+      if (onModelReady) onModelReady(g);
+    };
+
+    if (item.polyhavenId) {
+      loadPolyhavenModel(item.polyhavenId)
+        .then((template) => mountLoadedModel(template.clone(true)))
+        .catch((err) => {
+          console.error("Poly Haven model load failed:", err);
+        });
+    } else {
+      if (!sharedGltfLoader) sharedGltfLoader = new T.GLTFLoader();
+      sharedGltfLoader.load(
+        item.modelUrl,
+        (gltf) => mountLoadedModel(gltf.scene),
+        undefined,
+        (err) => {
+          console.error("GLB load failed:", err);
+        },
+      );
+    }
   } else if (item.type === "tall_plant") {
     const leafMat = m(primary, "fabric");
     const potMat = m(accent, "stone");
