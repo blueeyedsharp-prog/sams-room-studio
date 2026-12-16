@@ -10,7 +10,7 @@ import {
   buildItemMesh,
   getItemVerticalBounds,
   getSpawnTransform,
-} from "./catalog.js?v=20261216f";
+} from "./catalog.js?v=20261216g";
 import {
   createLightingEngine,
   MAX_SEGMENTS,
@@ -218,6 +218,7 @@ const state = {
   isLocalServer: false,
   selectedItemId: null,
   selectedStripId: null,
+  deletedStack: [],
   dirty: false,
   walkMode: false,
   showHandles: true,
@@ -455,8 +456,8 @@ async function init() {
   const viewport = $("#viewport");
   const [scanResp, presetsResp, discoverResp] = await Promise.all([
     fetch("./room-scan.json"),
-    fetch("./presets.json?v=20261216f"),
-    fetch("./discover-catalog.json?v=20261216f").catch(() => ({ ok: false })),
+    fetch("./presets.json?v=20261216g"),
+    fetch("./discover-catalog.json?v=20261216g").catch(() => ({ ok: false })),
   ]);
   state.scan = scanResp.ok ? await scanResp.json() : null;
   state.presets = presetsResp.ok ? await presetsResp.json() : {};
@@ -606,10 +607,80 @@ async function init() {
     renderer.shadowMap.needsUpdate = true;
   }
 
+  let undoBarTimer = null;
+
+  function showUndoBar(label) {
+    const bar = $("#undo-bar");
+    const lbl = $("#undo-bar-label");
+    if (!bar || !lbl) return;
+    lbl.textContent = `Removed "${label}"`;
+    bar.classList.remove("hidden");
+    if (undoBarTimer) clearTimeout(undoBarTimer);
+    undoBarTimer = setTimeout(() => bar.classList.add("hidden"), 6500);
+  }
+
+  function deleteItemById(id) {
+    if (!id) return;
+    const target = state.config.items.find((i) => i.id === id);
+    if (!target) return;
+    state.deletedStack.push(structuredClone(target));
+    if (state.deletedStack.length > 20) state.deletedStack.shift();
+    state.config.items = state.config.items.filter((i) => i.id !== id);
+    if (state.selectedItemId === id) {
+      state.selectedItemId = null;
+    }
+    setSaveStatus(true);
+    rebuildItems();
+    renderDecorPanel();
+    showUndoBar(target.label || target.type);
+  }
+
+  function undoLastDelete() {
+    if (!state.deletedStack.length) return;
+    const restored = state.deletedStack.pop();
+    state.config.items.push(restored);
+    state.selectedItemId = restored.id;
+    $("#undo-bar")?.classList.add("hidden");
+    setSaveStatus(true);
+    rebuildItems();
+    renderDecorPanel();
+  }
+
+  function rotateSelected90() {
+    const sel = state.config.items.find((i) => i.id === state.selectedItemId);
+    if (!sel) return;
+    let next = ((sel.rot || 0) + 90) % 360;
+    if (next > 180) next -= 360;
+    sel.rot = next;
+    setSaveStatus(true);
+    rebuildItems();
+    renderDecorPanel();
+  }
+
+  function duplicateSelectedItem() {
+    const sel = state.config.items.find((i) => i.id === state.selectedItemId);
+    if (!sel) return;
+    const copy = {
+      ...structuredClone(sel),
+      id: makeId(sel.type),
+      label: `${sel.label} Copy`,
+      x: Number((sel.x + 0.3).toFixed(2)),
+      z: Number((sel.z + 0.3).toFixed(2)),
+    };
+    state.config.items.push(copy);
+    state.selectedItemId = copy.id;
+    setSaveStatus(true);
+    rebuildItems();
+    renderDecorPanel();
+  }
+
   function updateSelectionBox() {
     const entry = itemEntries.get(state.selectedItemId);
-    if (!entry || state.drawMode) {
+    const selBar = $("#sel-bar");
+    const selLabel = $("#sel-bar-label");
+    if (!entry || state.drawMode || state.placeDef) {
       selMesh.visible = false;
+      selBar?.classList.add("hidden");
       return;
     }
     const { item } = entry;
@@ -619,6 +690,11 @@ async function init() {
     selMesh.scale.set(item.w + 0.03, item.h + 0.03, item.d + 0.03);
     selMesh.position.set(item.x, item.y + cy, item.z);
     selMesh.rotation.y = ((Number(item.rot) || 0) * Math.PI) / 180;
+    if (selBar && selLabel) {
+      selLabel.textContent = item.label || item.type;
+      selBar.classList.remove("hidden");
+      $("#undo-bar")?.classList.add("hidden");
+    }
   }
 
   function rebuildRoom() {
@@ -1604,6 +1680,26 @@ async function init() {
       }
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (state.deletedStack.length > 0) {
+        e.preventDefault();
+        undoLastDelete();
+      }
+      return;
+    }
+    if (!state.walkMode && state.selectedItemId) {
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        deleteItemById(state.selectedItemId);
+        return;
+      }
+      if (e.key === "Escape") {
+        state.selectedItemId = null;
+        updateSelectionBox();
+        renderDecorPanel();
+        return;
+      }
+    }
     walkState.keys.add(e.code);
   });
   window.addEventListener("keyup", (e) => walkState.keys.delete(e.code));
@@ -1698,7 +1794,7 @@ async function init() {
     }
     if (tabName === "discover") {
       if (state.discoverItems.length === 0) {
-        fetch("./discover-catalog.json?v=20261216f")
+        fetch("./discover-catalog.json?v=20261216g")
           .then((r) => (r.ok ? r.json() : []))
           .then((arr) => {
             if (Array.isArray(arr) && arr.length > 0) {
@@ -2187,8 +2283,11 @@ async function init() {
           .map(
             (it) => `
           <div class="list-item ${it.id === state.selectedItemId ? "selected" : ""}" data-select-item="${it.id}">
-            <span>${it.label}</span>
-            <span class="muted">${it.type}</span>
+            <span>${escHtml(it.label)}</span>
+            <div class="list-item-actions">
+              <span class="muted">${escHtml(it.type)}</span>
+              <button type="button" class="row-del-btn" data-delete-item="${escHtml(it.id)}" title="Remove ${escHtml(it.label)} from room">&times;</button>
+            </div>
           </div>
         `,
           )
@@ -2331,28 +2430,8 @@ async function init() {
         }
       }
 
-      $("#dup-item-btn").addEventListener("click", () => {
-        const copy = {
-          ...structuredClone(sel),
-          id: makeId(sel.type),
-          label: `${sel.label} Copy`,
-          x: Number((sel.x + 0.3).toFixed(2)),
-          z: Number((sel.z + 0.3).toFixed(2)),
-        };
-        items.push(copy);
-        state.selectedItemId = copy.id;
-        setSaveStatus(true);
-        rebuildItems();
-        renderDecorPanel();
-      });
-
-      $("#del-item-btn").addEventListener("click", () => {
-        state.config.items = items.filter((i) => i.id !== sel.id);
-        state.selectedItemId = state.config.items[0]?.id ?? null;
-        setSaveStatus(true);
-        rebuildItems();
-        renderDecorPanel();
-      });
+      $("#dup-item-btn").addEventListener("click", duplicateSelectedItem);
+      $("#del-item-btn").addEventListener("click", () => deleteItemById(sel.id));
     }
 
     $("#open-polyhaven-btn")?.addEventListener("click", () => {
@@ -2459,6 +2538,13 @@ async function init() {
         state.selectedItemId = row.dataset.selectItem;
         updateSelectionBox();
         renderDecorPanel();
+      });
+    }
+
+    for (const btn of panel.querySelectorAll("[data-delete-item]")) {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteItemById(btn.dataset.deleteItem);
       });
     }
   }
@@ -3461,6 +3547,17 @@ async function init() {
     $("#export-json").textContent = JSON.stringify(data, null, 2);
     $("#export-modal").showModal();
   }
+
+  // Floating 3D selection & delete / undo bar bindings
+  $("#sel-bar-rot")?.addEventListener("click", rotateSelected90);
+  $("#sel-bar-dup")?.addEventListener("click", duplicateSelectedItem);
+  $("#sel-bar-del")?.addEventListener("click", () => deleteItemById(state.selectedItemId));
+  $("#sel-bar-clear")?.addEventListener("click", () => {
+    state.selectedItemId = null;
+    updateSelectionBox();
+    renderDecorPanel();
+  });
+  $("#undo-del-btn")?.addEventListener("click", undoLastDelete);
 
   // Top bar bindings
   for (const tabBtn of document.querySelectorAll(".tab")) {

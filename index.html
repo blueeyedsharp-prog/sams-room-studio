@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sam's Room Studio</title>
-    <link rel="stylesheet" href="./ui.css?v=20261216f" />
+    <link rel="stylesheet" href="./ui.css?v=20261216g" />
   </head>
   <body>
     <header class="topbar">
@@ -80,8 +80,21 @@
           </div>
         </div>
 
+        <div id="sel-bar" class="sel-bar hidden">
+          <span id="sel-bar-label">Selected item</span>
+          <button type="button" id="sel-bar-rot" class="btn-ghost" title="Rotate 90°">Rotate 90°</button>
+          <button type="button" id="sel-bar-dup" class="btn-ghost" title="Duplicate item">Duplicate</button>
+          <button type="button" id="sel-bar-del" class="btn-danger" title="Remove item from room (Delete / Backspace)">Delete</button>
+          <button type="button" id="sel-bar-clear" class="btn-ghost" title="Deselect">&times;</button>
+        </div>
+
+        <div id="undo-bar" class="sel-bar hidden">
+          <span id="undo-bar-label">Item removed</span>
+          <button type="button" id="undo-del-btn" class="btn-primary">Undo (Ctrl+Z)</button>
+        </div>
+
         <div id="hint" class="hint">
-          Drag empty space to orbit • Drag strip spheres to move LEDs • Click furniture to select &amp; drag (Shift+Drag height)
+          Drag empty space to orbit • Click furniture to select, drag, or press Delete to remove (Ctrl+Z undo)
         </div>
       </main>
 
@@ -121,6 +134,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="./app.js?v=20261216f"></script>
+    <script type="module" src="./app.js?v=20261216g"></script>
   </body>
 </html>
