@@ -10,7 +10,7 @@ import {
   buildItemMesh,
   getItemVerticalBounds,
   getSpawnTransform,
-} from "./catalog.js";
+} from "./catalog.js?v=20261216d";
 import {
   createLightingEngine,
   MAX_SEGMENTS,
@@ -335,12 +335,13 @@ async function init() {
   const viewport = $("#viewport");
   const [scanResp, presetsResp, discoverResp] = await Promise.all([
     fetch("./room-scan.json"),
-    fetch("./presets.json"),
-    fetch("./discover-catalog.json").catch(() => ({ ok: false })),
+    fetch("./presets.json?v=20261216d"),
+    fetch("./discover-catalog.json?v=20261216d").catch(() => ({ ok: false })),
   ]);
   state.scan = scanResp.ok ? await scanResp.json() : null;
   state.presets = presetsResp.ok ? await presetsResp.json() : {};
-  state.discoverItems = discoverResp.ok ? await discoverResp.json() : [];
+  const rawDiscover = discoverResp.ok ? await discoverResp.json().catch(() => []) : [];
+  state.discoverItems = Array.isArray(rawDiscover) ? rawDiscover : [];
 
   const { config, modeLabel, presetKey } = await loadInitialConfig(state.presets);
   state.config = config;
@@ -1572,6 +1573,20 @@ async function init() {
     }
     for (const p of document.querySelectorAll(".panel")) {
       p.classList.toggle("active", p.id === `panel-${tabName}`);
+    }
+    if (tabName === "discover") {
+      if (state.discoverItems.length === 0) {
+        fetch("./discover-catalog.json?v=20261216d")
+          .then((r) => (r.ok ? r.json() : []))
+          .then((arr) => {
+            if (Array.isArray(arr) && arr.length > 0) {
+              state.discoverItems = arr;
+              renderDiscoverPanel();
+            }
+          })
+          .catch(() => {});
+      }
+      renderDiscoverPanel();
     }
   }
 
@@ -3257,6 +3272,10 @@ async function init() {
   rebuildItems();
   rebuildStrips();
   renderAllPanels();
+  const initialTab = new URLSearchParams(window.location.search).get("tab");
+  if (initialTab && document.querySelector(`.tab[data-tab="${initialTab}"]`)) {
+    switchTab(initialTab);
+  }
   setView("doorway");
 
   await renderOptics.prepare();
